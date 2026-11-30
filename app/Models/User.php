@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -16,6 +17,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property Carbon|null $age_confirmed_at
+ * @property Carbon|null $marketing_consent_at
+ * @property Carbon|null $statistics_consent_at
+ * @property string|null $privacy_version
+ * @property string|null $terms_version
+ * @property Carbon|null $legal_accepted_at
+ */
 #[Hidden([
     'password',
     'two_factor_secret',
@@ -38,6 +47,12 @@ class User extends Authenticatable implements PasskeyUser
         'level_id',
         'points',
         'qr_token',
+        'age_confirmed_at',
+        'marketing_consent_at',
+        'statistics_consent_at',
+        'privacy_version',
+        'terms_version',
+        'legal_accepted_at',
     ];
 
     protected function casts(): array
@@ -47,6 +62,43 @@ class User extends Authenticatable implements PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'points' => 'integer',
+            'age_confirmed_at' => 'datetime',
+            'marketing_consent_at' => 'datetime',
+            'statistics_consent_at' => 'datetime',
+            'legal_accepted_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Guarda un consentimiento opcional: la fecha en que se aceptó, o null
+     * si se rechaza. Volver a aceptar uno ya aceptado conserva la fecha original.
+     */
+    public function setConsent(string $column, bool $accepted): void
+    {
+        if (! $accepted) {
+            $this->{$column} = null;
+        } elseif ($this->{$column} === null) {
+            $this->{$column} = now();
+        }
+    }
+
+    /**
+     * Declaración de edad, consentimientos y versión de los textos aceptados,
+     * tal como los lee la app.
+     *
+     * @return array<string, mixed>
+     */
+    public function consentsData(): array
+    {
+        return [
+            'age_confirmed_at' => $this->age_confirmed_at?->toIso8601String(),
+            'marketing_consent' => $this->marketing_consent_at !== null,
+            'marketing_consent_at' => $this->marketing_consent_at?->toIso8601String(),
+            'statistics_consent' => $this->statistics_consent_at !== null,
+            'statistics_consent_at' => $this->statistics_consent_at?->toIso8601String(),
+            'privacy_version' => $this->privacy_version,
+            'terms_version' => $this->terms_version,
+            'legal_accepted_at' => $this->legal_accepted_at?->toIso8601String(),
         ];
     }
 
