@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AccountDeletionRequestController as PublicAccountDeletionRequestController;
+use App\Http\Controllers\Admin\AccountDeletionRequestController;
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\CardCaptureController;
 use App\Http\Controllers\Admin\CardController;
@@ -52,6 +54,14 @@ Route::get('/map', [MapController::class, 'index'])
 
 Route::get('/map/zone/{zooZone}', [MapController::class, 'zone'])
     ->name('map.zone');
+
+// Pública: Google Play pide una URL para pedir la baja sin tener la app.
+Route::view('/eliminar-cuenta', 'account-deletion')
+    ->name('account-deletion');
+
+Route::post('/eliminar-cuenta', [PublicAccountDeletionRequestController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('account-deletion.store');
 /*
 |--------------------------------------------------------------------------
 | Admin
@@ -75,14 +85,17 @@ Route::middleware(['auth', 'verified', 'panel'])
 
         // Usuarios
         Route::resource('users', UserController::class)
-            ->middleware([
-                'index' => 'permission:users.view',
-                'create' => 'permission:users.create',
-                'store' => 'permission:users.create',
-                'edit' => 'permission:users.edit',
-                'update' => 'permission:users.edit',
-                'destroy' => 'permission:users.delete',
-            ]);
+            ->except('show')
+            ->middlewareFor('index', 'permission:users.view')
+            ->middlewareFor(['create', 'store'], 'permission:users.create')
+            ->middlewareFor(['edit', 'update'], 'permission:users.edit')
+            ->middlewareFor('destroy', 'permission:users.delete');
+
+        // Solicitudes de baja de la página pública /eliminar-cuenta
+        Route::resource('account-deletion-requests', AccountDeletionRequestController::class)
+            ->only(['index', 'edit', 'update'])
+            ->middlewareFor(['index', 'edit'], 'permission:account_deletions.view')
+            ->middlewareFor('update', 'permission:account_deletions.handle');
 
         // Roles
         Route::resource('roles', RoleController::class)
