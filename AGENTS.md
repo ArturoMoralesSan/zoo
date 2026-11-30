@@ -312,7 +312,10 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   goes through `Services/Account/AccountDeletionService`: it deletes the profile, avatar, game data,
   points, redemptions and access, and keeps ticket orders and donations with `user_id` null (fiscal
   records, privacy notice §7). A new table with a `user_id` must be handled there. Public page for
-  requests without the app: `/eliminar-cuenta`. There is no payment gateway yet: app ticket
+  requests without the app: `/eliminar-cuenta` (Blade, throttled form with a honeypot) saves an
+  `AccountDeletionRequest`; admins handle it in Administración → Solicitudes de baja
+  (`account_deletions.view|handle`, not staff), optionally deleting the matching app account with
+  the same service. There is no payment gateway yet: app ticket
   orders and donations are approved without charging only with `APP_PAYMENTS_SIMULATED`
   (default: on only with `APP_ENV=local`), otherwise they return 503. Rewards have
   `max_per_user` (null = unlimited), checked inside the redemption transaction.

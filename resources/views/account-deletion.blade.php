@@ -67,6 +67,69 @@
                 font-weight: 600;
                 word-break: break-all;
             }
+
+            label {
+                display: block;
+                font-weight: 600;
+                font-size: 0.925rem;
+                margin: 0.9rem 0 0.3rem;
+            }
+
+            input,
+            textarea {
+                box-sizing: border-box;
+                width: 100%;
+                border: 1px solid #c8dccf;
+                border-radius: 0.6rem;
+                padding: 0.6rem 0.75rem;
+                font: inherit;
+                color: inherit;
+                background: #fff;
+            }
+
+            input:focus,
+            textarea:focus {
+                outline: 2px solid #187744;
+                outline-offset: 1px;
+            }
+
+            button {
+                margin-top: 1.1rem;
+                border: 0;
+                border-radius: 0.6rem;
+                padding: 0.7rem 1.1rem;
+                background: #187744;
+                color: #fff;
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            button:hover {
+                background: #126236;
+            }
+
+            .error {
+                color: #b91c1c;
+                font-size: 0.875rem;
+                margin: 0.3rem 0 0;
+            }
+
+            .notice {
+                background: #e4f2e8;
+                border: 1px solid #c8dccf;
+                border-radius: 0.6rem;
+                padding: 0.75rem 1rem;
+                margin: 0;
+            }
+
+            .hp {
+                position: absolute;
+                left: -10000px;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+            }
         </style>
     </head>
     <body>
@@ -82,6 +145,40 @@
                     <li>Toca <strong>Eliminar cuenta</strong>, escribe tu contraseña y confirma.</li>
                 </ol>
                 <p class="muted">La cuenta se elimina en ese momento y se cierra la sesión en todos tus dispositivos.</p>
+            </section>
+
+            <section class="card" id="solicitud">
+                <h2>Sin la app, con este formulario</h2>
+
+                @if (session('status'))
+                    <p class="notice" role="status">{{ session('status') }}</p>
+                @else
+                    <p>Déjanos tus datos y te escribiremos para confirmar que eres el titular antes de eliminar la cuenta.</p>
+
+                    <form method="POST" action="{{ route('account-deletion.store') }}#solicitud" novalidate>
+                        @csrf
+
+                        <label for="name">Nombre</label>
+                        <input id="name" name="name" type="text" value="{{ old('name') }}" maxlength="255" autocomplete="name" required>
+                        @error('name')<p class="error">{{ $message }}</p>@enderror
+
+                        <label for="email">Correo con el que te registraste en ZooApp</label>
+                        <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required>
+                        @error('email')<p class="error">{{ $message }}</p>@enderror
+
+                        <label for="message">Mensaje (opcional)</label>
+                        <textarea id="message" name="message" rows="3" maxlength="2000">{{ old('message') }}</textarea>
+                        @error('message')<p class="error">{{ $message }}</p>@enderror
+
+                        {{-- Trampa para bots: oculto para las personas. --}}
+                        <div class="hp" aria-hidden="true">
+                            <label for="website">No llenes este campo</label>
+                            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+                        </div>
+
+                        <button type="submit">Solicitar la eliminación</button>
+                    </form>
+                @endif
             </section>
 
             <section class="card">

@@ -31,7 +31,7 @@ class AccountController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->getRoleNames()->contains(fn (string $role) => $role !== 'visitor')) {
+        if ($user->hasPanelRole()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Las cuentas del panel no se pueden eliminar desde la app. Pide la baja a un administrador.',
