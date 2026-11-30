@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Http\Resources\Points\PointsAwardResource;
 use App\Models\Donation;
 use App\Models\Level;
 use App\Models\PaymentMethod;
@@ -18,8 +19,9 @@ use Tests\Concerns\RefreshesInMemoryDatabase;
 use Tests\TestCase;
 
 /**
- * Puntos al comprar boletos (POST /api/tickets/orders) y al donar
- * (POST /api/donations): data.points con el mismo formato que el duelo.
+ * Puntos al confirmarse el pago de una compra de boletos o de una donación,
+ * con el mismo formato que data.points del duelo. La app solo deja órdenes y
+ * donaciones pendientes, así que aquí se confirman como lo hará la pasarela.
  */
 class PaymentPointsTest extends TestCase
 {
@@ -37,7 +39,11 @@ class PaymentPointsTest extends TestCase
     {
         parent::setUp();
 
-        config(['points.donation_min_amount' => 50]);
+        config([
+            'points.donation_min_amount' => 50,
+            'app.ticket_sales_enabled' => true,
+            'app.donations_enabled' => true,
+        ]);
 
         $this->user = User::factory()->create(['points' => 0]);
         Sanctum::actingAs($this->user);
@@ -67,13 +73,39 @@ class PaymentPointsTest extends TestCase
         ];
     }
 
-    private function act(string $endpoint, float $amount = 100, int $quantity = 3): TestResponse
+    private function pending(string $endpoint, float $amount = 100, int $quantity = 3): TestResponse
     {
         return $endpoint === 'ticket'
             ? $this->postJson(route('api.tickets.orders.store'), [
                 'items' => [['ticket_type_id' => $this->ticketType->id, 'quantity' => $quantity]],
             ])
             : $this->postJson('/api/donations', ['amount' => $amount]);
+    }
+
+    /**
+     * Crea la compra o donación pendiente desde la app y confirma su pago como
+     * lo hará la pasarela. Devuelve el id y data.points.
+     */
+    private function act(string $endpoint, float $amount = 100, int $quantity = 3): TestResponse
+    {
+        $response = $this->pending($endpoint, $amount, $quantity)->assertCreated();
+        $payments = app(PaymentPoints::class);
+
+        if ($endpoint === 'ticket') {
+            $order = TicketOrder::findOrFail($response->json('data.id'));
+            $order->update(['status' => 'paid', 'paid_at' => now()]);
+            $award = $payments->awardTicketOrder($order);
+            $data = ['id' => $order->id];
+        } else {
+            $donation = Donation::findOrFail($response->json('data.donation.id'));
+            $donation->update(['status' => 'completed']);
+            $award = $payments->awardDonation($donation);
+            $data = ['donation' => ['id' => $donation->id]];
+        }
+
+        $data['points'] = $award ? (new PointsAwardResource($award))->resolve() : null;
+
+        return TestResponse::fromBaseResponse(response()->json(['data' => $data], 201));
     }
 
     private function rule(string $endpoint): PointRule
@@ -150,21 +182,24 @@ class PaymentPointsTest extends TestCase
     }
 
     #[DataProvider('endpoints')]
-    public function test_rest_of_the_response_is_unchanged(string $endpoint): void
+    public function test_app_response_keeps_its_shape_and_gives_no_points(string $endpoint): void
     {
-        $response = $this->act($endpoint)->assertCreated();
+        $response = $this->pending($endpoint)->assertCreated()->assertJsonPath('data.points', null);
 
         if ($endpoint === 'ticket') {
             $this->assertSame(
                 ['id', 'folio', 'source', 'status', 'subtotal', 'discount', 'total', 'paid_at', 'payment', 'items', 'tickets', 'points'],
                 array_keys($response->json('data'))
             );
-            $response->assertJsonPath('message', 'Compra realizada correctamente.');
+            $response->assertJsonPath('message', 'Compra registrada. El pago queda pendiente.');
         } else {
             $this->assertSame(['donation', 'points'], array_keys($response->json('data')));
             $this->assertArrayNotHasKey('user', $response->json('data.donation'));
             $response->assertJsonPath('success', true);
         }
+
+        $this->assertSame(0, $this->user->fresh()->points);
+        $this->assertDatabaseCount('point_movements', 0);
     }
 
     #[DataProvider('endpoints')]

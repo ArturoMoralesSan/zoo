@@ -66,25 +66,90 @@ class SecurityHardeningTest extends TestCase
     }
 
     /*
-    | #2 Pagos simulados y #6 tamaño de la orden.
+    | #2 Pagos desde la app (solo pendientes) y #6 tamaño de la orden.
     */
 
-    public function test_app_payments_are_closed_when_simulation_is_off(): void
+    public function test_app_purchases_are_off_by_default(): void
     {
-        config(['app.payments_simulated' => false]);
         Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/payments/status')
+            ->assertOk()
+            ->assertJsonPath('data.tickets_enabled', false)
+            ->assertJsonPath('data.donations_enabled', false);
+
+        $this->postJson('/api/tickets/orders', ['items' => [['ticket_type_id' => 1, 'quantity' => 1]]])
+            ->assertStatus(503)
+            ->assertJson(['success' => false]);
 
         $this->postJson('/api/donations', ['amount' => 100])
             ->assertStatus(503)
             ->assertJson(['success' => false]);
 
+        $this->assertDatabaseCount('ticket_orders', 0);
+        $this->assertDatabaseCount('donations', 0);
+    }
+
+    public function test_app_payments_always_stay_pending(): void
+    {
+        config(['app.ticket_sales_enabled' => true, 'app.donations_enabled' => true]);
+        PaymentMethod::create(['name' => 'Tarjeta', 'code' => 'card', 'is_active' => true, 'sort_order' => 1]);
+        $type = TicketType::create(['name' => 'General', 'price' => 100, 'is_active' => true]);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/donations', ['amount' => 100])
+            ->assertCreated()
+            ->assertJsonPath('data.donation.status', 'pending')
+            ->assertJsonPath('data.points', null);
+
+        $this->postJson('/api/tickets/orders', ['items' => [['ticket_type_id' => $type->id, 'quantity' => 2]]])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.paid_at', null)
+            ->assertJsonPath('data.payment.reference', null)
+            ->assertJsonPath('data.tickets.0.status', 'pending')
+            ->assertJsonPath('data.tickets.1.status', 'pending')
+            ->assertJsonPath('data.points', null);
+
+        // Sin pago no hay dinero recibido ni puntos.
+        $this->assertDatabaseCount('ticket_order_payments', 0);
+        $this->assertDatabaseCount('point_movements', 0);
+    }
+
+    public function test_each_app_payment_option_can_be_turned_off(): void
+    {
+        config(['app.ticket_sales_enabled' => false, 'app.donations_enabled' => true]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/payments/status')
+            ->assertOk()
+            ->assertExactJson(['success' => true, 'data' => [
+                'tickets_enabled' => false,
+                'donations_enabled' => true,
+                'mode' => 'pending',
+            ]]);
+
         $this->postJson('/api/tickets/orders', ['items' => [['ticket_type_id' => 1, 'quantity' => 1]]])
             ->assertStatus(503)
             ->assertJson(['success' => false]);
+
+        config(['app.ticket_sales_enabled' => true, 'app.donations_enabled' => false]);
+
+        $this->getJson('/api/payments/status')
+            ->assertJsonPath('data.tickets_enabled', true)
+            ->assertJsonPath('data.donations_enabled', false);
+
+        $this->postJson('/api/donations', ['amount' => 100])
+            ->assertStatus(503)
+            ->assertJson(['success' => false]);
+
+        $this->assertDatabaseCount('donations', 0);
     }
 
     public function test_ticket_order_limits_items_and_repeated_types(): void
     {
+        config(['app.ticket_sales_enabled' => true]);
         PaymentMethod::create(['name' => 'Tarjeta', 'code' => 'card', 'is_active' => true, 'sort_order' => 1]);
         $type = TicketType::create(['name' => 'General', 'price' => 100, 'is_active' => true]);
         Sanctum::actingAs(User::factory()->create());

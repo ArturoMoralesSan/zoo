@@ -157,19 +157,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Pagos simulados desde la app
+    | Compras y donaciones desde la app
     |--------------------------------------------------------------------------
     |
-    | Todavía no hay pasarela de pago: las compras de boletos y donaciones de
-    | la app se aprueban sin cobrar. Encendido regala puntos y boletos
-    | "pagados", así que fuera de local queda apagado y esos endpoints
-    | responden 503 hasta conectar la pasarela.
+    | Apagadas por defecto: mientras el zoo no apruebe una pasarela de pago, la
+    | app solo muestra precios. Apagada, cada opción responde 503 y la app la
+    | oculta (lo lee en GET /api/payments/status). Las ventas y donaciones
+    | pagadas se registran en el panel.
+    |
+    | Enciéndelas solo al conectar la pasarela: sin ella, lo que se compra o
+    | dona desde la app queda pendiente y nunca se aprueba ahí.
     |
     */
 
-    'payments_simulated' => (bool) env(
-        'APP_PAYMENTS_SIMULATED',
-        env('APP_ENV', 'production') === 'local'
-    ),
+    'ticket_sales_enabled' => (bool) env('APP_TICKET_SALES_ENABLED', false),
+
+    'donations_enabled' => (bool) env('APP_DONATIONS_ENABLED', false),
 
 ];
