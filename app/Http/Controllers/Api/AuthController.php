@@ -37,6 +37,20 @@ class AuthController extends Controller
                 Password::defaults(),
                 'confirmed',
             ],
+            // Declara tener 13 años o más, o la autorización de madre, padre o tutor.
+            'age_confirmed' => [
+                'accepted',
+            ],
+            'marketing_consent' => [
+                'nullable',
+                'boolean',
+            ],
+            'statistics_consent' => [
+                'nullable',
+                'boolean',
+            ],
+        ], [
+            'age_confirmed.accepted' => 'Debes confirmar que tienes 13 años o más, o la autorización de tu madre, padre o tutor.',
         ]);
 
         $level = Level::where('name', 'Bronce')->first();
@@ -48,13 +62,21 @@ class AuthController extends Controller
             ], 500);
         }
 
-        $user = User::create([
+        // La app no sabe qué versión de los textos leyó: se guarda la vigente.
+        $user = new User([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
             'level_id' => $level->id,
             'points' => 0,
+            'age_confirmed_at' => now(),
+            'privacy_version' => config('legal.privacy_version'),
+            'terms_version' => config('legal.terms_version'),
+            'legal_accepted_at' => now(),
         ]);
+        $user->setConsent('marketing_consent_at', (bool) ($validated['marketing_consent'] ?? false));
+        $user->setConsent('statistics_consent_at', (bool) ($validated['statistics_consent'] ?? false));
+        $user->save();
 
         $user->assignRole('visitor');
 
