@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Account\AccountDeletionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -120,7 +121,7 @@ class UserController extends Controller
             ->with('success', 'Usuario actualizado correctamente.');
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user, AccountDeletionService $service)
     {
         $this->ensureCanManage($user);
 
@@ -128,7 +129,9 @@ class UserController extends Controller
             return back()->with('error', 'No puedes eliminar tu propio usuario.');
         }
 
-        $user->delete();
+        // Igual que la baja desde la app: borra foto, tarjetas, puntos y accesos,
+        // y conserva compras y donaciones sin usuario (registros fiscales).
+        $service->delete($user);
 
         return redirect()
             ->route('admin.users.index')
