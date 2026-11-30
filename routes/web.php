@@ -85,14 +85,11 @@ Route::middleware(['auth', 'verified', 'panel'])
 
         // Usuarios
         Route::resource('users', UserController::class)
-            ->middleware([
-                'index' => 'permission:users.view',
-                'create' => 'permission:users.create',
-                'store' => 'permission:users.create',
-                'edit' => 'permission:users.edit',
-                'update' => 'permission:users.edit',
-                'destroy' => 'permission:users.delete',
-            ]);
+            ->except('show')
+            ->middlewareFor('index', 'permission:users.view')
+            ->middlewareFor(['create', 'store'], 'permission:users.create')
+            ->middlewareFor(['edit', 'update'], 'permission:users.edit')
+            ->middlewareFor('destroy', 'permission:users.delete');
 
         // Solicitudes de baja de la página pública /eliminar-cuenta
         Route::resource('account-deletion-requests', AccountDeletionRequestController::class)
