@@ -75,6 +75,15 @@ class ProfileController extends Controller
                 'string',
                 'max:255',
             ],
+            // Opcionales: si no se envían, se conserva la decisión anterior.
+            'marketing_consent' => [
+                'sometimes',
+                'boolean',
+            ],
+            'statistics_consent' => [
+                'sometimes',
+                'boolean',
+            ],
         ]);
 
         /**
@@ -92,6 +101,14 @@ class ProfileController extends Controller
          */
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
+        }
+
+        if (array_key_exists('marketing_consent', $validated)) {
+            $user->setConsent('marketing_consent_at', (bool) $validated['marketing_consent']);
+        }
+
+        if (array_key_exists('statistics_consent', $validated)) {
+            $user->setConsent('statistics_consent_at', (bool) $validated['statistics_consent']);
         }
 
         $user->save();
@@ -357,6 +374,13 @@ class ProfileController extends Controller
                     'country' => $user->profile->country,
                 ]
                 : null,
+
+            /**
+             * ---------------------------------------------------------
+             * Edad y consentimientos (null en cuentas anteriores)
+             * ---------------------------------------------------------
+             */
+            'consents' => $user->consentsData(),
 
             /**
              * ---------------------------------------------------------
