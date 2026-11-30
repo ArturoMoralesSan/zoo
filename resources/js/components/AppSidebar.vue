@@ -32,6 +32,7 @@ import {
     TicketCheck,
     Trophy,
     Users,
+    UserX,
 } from '@lucide/vue';
 
 import AppLogo from '@/components/AppLogo.vue';
@@ -109,6 +110,7 @@ const icons = {
     TicketCheck,
     Trophy,
     Users,
+    UserX,
 };
 
 function getIcon(icon: string | null) {

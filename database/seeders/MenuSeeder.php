@@ -322,6 +322,15 @@ class MenuSeeder extends Seeder
             'admin.assets.index',
             'assets.view'
         );
+
+        $this->link(
+            $administration,
+            'Solicitudes de baja',
+            'UserX',
+            5,
+            'admin.account-deletion-requests.index',
+            'account_deletions.view'
+        );
     }
 
     /*

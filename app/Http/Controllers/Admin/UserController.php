@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Account\AccountDeletionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -66,9 +67,9 @@ class UserController extends Controller
 
         $user->assignRole($validated['role']);
 
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', 'Usuario creado correctamente.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Usuario creado correctamente.']);
+
+        return redirect()->route('admin.users.index');
     }
 
     public function edit(User $user)
@@ -115,24 +116,28 @@ class UserController extends Controller
 
         $user->syncRoles([$validated['role']]);
 
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', 'Usuario actualizado correctamente.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Usuario actualizado correctamente.']);
+
+        return redirect()->route('admin.users.index');
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user, AccountDeletionService $service)
     {
         $this->ensureCanManage($user);
 
         if ($user->id === auth()->id()) {
-            return back()->with('error', 'No puedes eliminar tu propio usuario.');
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'No puedes eliminar tu propio usuario.']);
+
+            return back();
         }
 
-        $user->delete();
+        // Igual que la baja desde la app: borra foto, tarjetas, puntos y accesos,
+        // y conserva compras y donaciones sin usuario (registros fiscales).
+        $service->delete($user);
 
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', 'Usuario eliminado correctamente.');
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Usuario eliminado correctamente.']);
+
+        return redirect()->route('admin.users.index');
     }
 
     private function actorIsSuperAdmin(): bool
