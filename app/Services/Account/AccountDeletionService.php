@@ -25,7 +25,7 @@ class AccountDeletionService
     {
         $avatar = $user->profile?->avatar;
 
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user, $avatar) {
             // Registros fiscales: se conservan, sin usuario.
             TicketOrder::query()->where('user_id', $user->id)->update(['user_id' => null]);
             Donation::query()->where('user_id', $user->id)->update(['user_id' => null]);
@@ -48,11 +48,12 @@ class AccountDeletionService
             $user->permissions()->detach();
 
             $user->delete();
-        });
 
-        // Los archivos no se revierten con la transacción: se borran al final.
-        if ($avatar) {
-            Storage::disk('public')->delete($avatar);
-        }
+            // Los archivos no se revierten con la transacción: se borran solo
+            // si se confirma (también cuando esta transacción va dentro de otra).
+            if ($avatar) {
+                DB::afterCommit(fn () => Storage::disk('public')->delete($avatar));
+            }
+        });
     }
 }

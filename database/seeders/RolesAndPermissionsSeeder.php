@@ -171,6 +171,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'assets.optimize',
             'assets.export',
             'assets.import',
+            // Solicitudes de baja de /eliminar-cuenta (no se dan a staff):
+            // atender una puede borrar la cuenta.
+            'account_deletions.view',
+            'account_deletions.handle',
         ];
 
         /*

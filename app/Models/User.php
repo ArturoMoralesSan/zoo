@@ -124,6 +124,15 @@ class User extends Authenticatable implements PasskeyUser
             && $roles->every(fn (string $role) => $role === 'visitor');
     }
 
+    /**
+     * Tiene algún rol del panel (todo lo que no sea visitor). Estas cuentas no
+     * se borran desde la app ni desde las solicitudes de baja.
+     */
+    public function hasPanelRole(): bool
+    {
+        return $this->getRoleNames()->contains(fn (string $role) => $role !== 'visitor');
+    }
+
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);
@@ -162,5 +171,21 @@ class User extends Authenticatable implements PasskeyUser
     public function quizAttempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class);
+    }
+
+    /**
+     * @return HasMany<TicketOrder, $this>
+     */
+    public function ticketOrders(): HasMany
+    {
+        return $this->hasMany(TicketOrder::class);
+    }
+
+    /**
+     * @return HasMany<Donation, $this>
+     */
+    public function donations(): HasMany
+    {
+        return $this->hasMany(Donation::class);
     }
 }
