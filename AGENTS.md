@@ -304,7 +304,15 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `/api/register` (`Password::defaults()`). Only a SuperAdmin can grant that role, edit its
   accounts or edit the role. `/api/login`, `/register`, ticket orders and donations are throttled,
   so set `TRUSTED_PROXIES` (`config/trustedproxy.php`) behind a proxy. API tokens expire after
-  30 days (`SANCTUM_EXPIRATION`, pruned daily). There is no payment gateway yet: app ticket
+  30 days (`SANCTUM_EXPIRATION`, pruned daily).
+  `/api/register` requires `age_confirmed` and stores `age_confirmed_at`, optional
+  `marketing_consent_at`/`statistics_consent_at` (null = refused; `User::setConsent`) and the
+  `privacy_version`/`terms_version` from `config/legal.php` (null on older accounts); the profile
+  returns them in `consents`. `DELETE /api/account` (password, app-only users, 403 for panel roles)
+  goes through `Services/Account/AccountDeletionService`: it deletes the profile, avatar, game data,
+  points, redemptions and access, and keeps ticket orders and donations with `user_id` null (fiscal
+  records, privacy notice §7). A new table with a `user_id` must be handled there. Public page for
+  requests without the app: `/eliminar-cuenta`. There is no payment gateway yet: app ticket
   orders and donations are approved without charging only with `APP_PAYMENTS_SIMULATED`
   (default: on only with `APP_ENV=local`), otherwise they return 503. Rewards have
   `max_per_user` (null = unlimited), checked inside the redemption transaction.
