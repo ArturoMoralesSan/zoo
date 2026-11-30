@@ -52,6 +52,10 @@ Route::get('/map', [MapController::class, 'index'])
 
 Route::get('/map/zone/{zooZone}', [MapController::class, 'zone'])
     ->name('map.zone');
+
+// Pública: Google Play pide una URL para pedir la baja sin tener la app.
+Route::view('/eliminar-cuenta', 'account-deletion')
+    ->name('account-deletion');
 /*
 |--------------------------------------------------------------------------
 | Admin
