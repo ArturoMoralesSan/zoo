@@ -129,6 +129,9 @@ class User extends Authenticatable implements PasskeyUser
         return $this->belongsTo(Level::class);
     }
 
+    /**
+     * @return HasOne<Profile, $this>
+     */
     public function profile(): HasOne
     {
         return $this->hasOne(Profile::class);
