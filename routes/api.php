@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\CreditController;
@@ -52,6 +53,13 @@ Route::middleware('auth:sanctum')->group(function () {
         AuthController::class,
         'logout',
     ]);
+
+    // Baja de la cuenta (requisito de Google Play). Pide la contraseña actual.
+    Route::delete('/account', [
+        AccountController::class,
+        'destroy',
+    ])->middleware('throttle:5,1')
+        ->name('api.account.destroy');
 
     /*
     |--------------------------------------------------------------------------
