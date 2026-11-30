@@ -8,7 +8,6 @@ use App\Models\PaymentMethod;
 use App\Models\Ticket;
 use App\Models\TicketOrder;
 use App\Models\TicketType;
-use App\Services\Points\PaymentPoints;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +18,6 @@ use Illuminate\Support\Str;
  */
 class TicketController extends Controller
 {
-    public function __construct(
-        private PaymentPoints $paymentPoints
-    ) {}
-
     /**
      * Tipos de boletos disponibles para la aplicación.
      */
@@ -46,22 +41,26 @@ class TicketController extends Controller
     /**
      * Comprar boletos
      *
-     * Crea y aprueba inmediatamente una compra desde la app. Por ahora el pago se considera
-     * aprobado automáticamente; posteriormente aquí se integrará Mercado Pago.
+     * Registra una compra desde la app. Todavía no hay pasarela de pago, así que la compra es
+     * demostrativa: la orden queda con `status: "pending"`, `paid_at: null`, sin pago registrado
+     * (`payment.method` y `payment.reference` en null), sus boletos con `status: "pending"` y
+     * `points: null`. Un boleto pendiente no cuenta como boleto del día para ZooDeck. La app
+     * nunca aprueba un pago: las ventas pagadas se registran en el panel (taquilla).
      *
-     * Al confirmarse el pago otorga los puntos de la regla "Compra de boleto" (`ticket_purchase`),
-     * una vez por orden sin importar cuántos boletos tenga, y los devuelve en `data.points`
-     * con el mismo formato que al ganar un duelo. Si la regla está desactivada o la temporada la
-     * pone en 0, la compra se completa igual con `awarded: 0`. Después de mostrarlos, la app
-     * debe revalidar `GET /profile`.
+     * Cuando exista la pasarela, al confirmarse el pago otorgará los puntos de la regla "Compra de boleto" (`ticket_purchase`),
+     * una vez por orden sin importar cuántos boletos tenga, con el mismo formato de `data.points`
+     * que al ganar un duelo.
      *
-     * Mientras no haya pasarela de pago solo funciona con `APP_PAYMENTS_SIMULATED`; sin él
-     * responde 503. Acepta hasta 10 tipos de boleto distintos por orden.
+     * Con `APP_TICKET_SALES_ENABLED` apagado responde 503 (`GET /payments/status` lo avisa
+     * antes). Acepta hasta 10 tipos de boleto distintos por orden.
      */
     public function storeOrder(Request $request): JsonResponse
     {
-        if (! config('app.payments_simulated')) {
-            return $this->paymentsUnavailable();
+        if (! config('app.ticket_sales_enabled')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'La compra de boletos desde la app no está disponible.',
+            ], 503);
         }
 
         $validated = $request->validate([
@@ -82,7 +81,7 @@ class TicketController extends Controller
             ],
         ]);
 
-        [$order, $points] = DB::transaction(function () use ($validated, $request) {
+        $order = DB::transaction(function () use ($validated, $request) {
 
             /*
             |--------------------------------------------------------------------------
@@ -162,7 +161,7 @@ class TicketController extends Controller
             | Crear orden
             |--------------------------------------------------------------------------
             |
-            | De momento se aprueba inmediatamente.
+            | Pendiente hasta que exista la pasarela de pago.
             |
             */
 
@@ -181,9 +180,9 @@ class TicketController extends Controller
 
                 'total' => $subtotal,
 
-                'status' => 'paid',
+                'status' => 'pending',
 
-                'paid_at' => now(),
+                'paid_at' => null,
             ]);
 
             /*
@@ -226,7 +225,7 @@ class TicketController extends Controller
 
                         'qr_token' => (string) Str::uuid(),
 
-                        'status' => 'active',
+                        'status' => 'pending',
 
                         'used_at' => null,
 
@@ -235,35 +234,8 @@ class TicketController extends Controller
                 }
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | Registrar pago
-            |--------------------------------------------------------------------------
-            */
-
-            $order->payments()->create([
-                'payment_method_id' => $paymentMethod->id,
-
-                'amount' => $subtotal,
-
-                'reference' => 'APP-SIMULATED-'.Str::upper(
-                    Str::random(12)
-                ),
-            ]);
-
-            /*
-            |--------------------------------------------------------------------------
-            | Puntos
-            |--------------------------------------------------------------------------
-            |
-            | El pago ya quedó confirmado. Una regla desactivada o en 0
-            | no da puntos, pero nunca impide la compra.
-            |
-            */
-
-            $points = $this->paymentPoints->awardTicketOrder($order);
-
-            return [$order, $points];
+            // Sin pago registrado ni puntos: la app no cobra.
+            return $order;
         });
 
         /*
@@ -279,7 +251,7 @@ class TicketController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Compra realizada correctamente.',
+            'message' => 'Compra registrada. El pago queda pendiente.',
 
             'data' => [
                 'id' => $order->id,
@@ -341,12 +313,11 @@ class TicketController extends Controller
                     ->values(),
 
                 /**
-                 * Puntos ganados con esta compra (una vez por orden, sin importar cuántos
-                 * boletos tenga), con el mismo formato que `data.points` al ganar un duelo.
+                 * Siempre null: una compra pendiente no da puntos.
                  *
-                 * @var PointsAwardResource
+                 * @var PointsAwardResource|null
                  */
-                'points' => $points ? new PointsAwardResource($points) : null,
+                'points' => null,
             ],
         ], 201);
     }
@@ -493,17 +464,6 @@ class TicketController extends Controller
     /**
      * Generar folio único.
      */
-    /**
-     * Respuesta cuando los pagos simulados están apagados.
-     */
-    private function paymentsUnavailable(): JsonResponse
-    {
-        return response()->json([
-            'success' => false,
-            'message' => 'La compra de boletos desde la app aún no está disponible.',
-        ], 503);
-    }
-
     private function generateFolio(): string
     {
         do {

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\Api\DuelController;
 use App\Http\Controllers\Api\ExploreController;
 use App\Http\Controllers\Api\MapController;
+use App\Http\Controllers\Api\PaymentStatusController;
 use App\Http\Controllers\Api\PointSeasonController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SpeciesController;
@@ -210,6 +211,12 @@ Route::middleware('auth:sanctum')->group(function () {
     | Boletos
     |--------------------------------------------------------------------------
     */
+
+    // Qué opciones de pago mostrar en la app (se encienden desde el .env).
+    Route::get('/payments/status', [
+        PaymentStatusController::class,
+        'show',
+    ])->name('api.payments.status');
 
     Route::get('/tickets/types', [
         TicketController::class,
