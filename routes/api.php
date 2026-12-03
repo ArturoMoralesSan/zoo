@@ -100,6 +100,11 @@ Route::middleware('auth:sanctum')->group(function () {
         'index',
     ]);
 
+    Route::get('/events', [
+        ExploreController::class,
+        'events',
+    ])->name('api.events.index');
+
     /*
     |--------------------------------------------------------------------------
     | Mapa
