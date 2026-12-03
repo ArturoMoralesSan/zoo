@@ -50,6 +50,9 @@ class ZooDeckValidationTest extends TestCase
 
         $this->withoutMiddleware(ThrottleRequests::class);
 
+        // Explícito para no depender del .env local: sin validaciones ni venta de boletos.
+        $this->enforce(false);
+
         $this->user = User::factory()->create();
 
         $this->zone = ZooZone::create([
@@ -77,9 +80,15 @@ class ZooDeckValidationTest extends TestCase
         Sanctum::actingAs($this->user);
     }
 
-    private function enforce(bool $enabled = true): void
+    /**
+     * El boleto solo se exige mientras la app los venda.
+     */
+    private function enforce(bool $enabled = true, bool $ticketSales = false): void
     {
-        config(['app.zoodeck_enforce_validations' => $enabled]);
+        config([
+            'app.zoodeck_enforce_validations' => $enabled,
+            'app.ticket_sales_enabled' => $ticketSales,
+        ]);
     }
 
     /**
@@ -251,7 +260,7 @@ class ZooDeckValidationTest extends TestCase
 
     public function test_con_validaciones_exige_un_boleto_pagado_hoy(): void
     {
-        $this->enforce();
+        $this->enforce(ticketSales: true);
 
         $this->scan(coordinates: self::INSIDE)
             ->assertForbidden()
@@ -260,7 +269,7 @@ class ZooDeckValidationTest extends TestCase
 
     public function test_un_boleto_pagado_ayer_no_sirve(): void
     {
-        $this->enforce();
+        $this->enforce(ticketSales: true);
         $this->buyTicket(paidAt: '-1 day');
 
         $this->scan(coordinates: self::INSIDE)->assertJsonPath('data.reason', 'no_ticket');
@@ -268,7 +277,7 @@ class ZooDeckValidationTest extends TestCase
 
     public function test_una_orden_pendiente_no_sirve(): void
     {
-        $this->enforce();
+        $this->enforce(ticketSales: true);
         $this->buyTicket(status: 'pending', paidAt: null);
 
         $this->scan(coordinates: self::INSIDE)->assertJsonPath('data.reason', 'no_ticket');
@@ -276,12 +285,60 @@ class ZooDeckValidationTest extends TestCase
 
     public function test_dentro_y_con_boleto_inicia_el_duelo(): void
     {
-        $this->enforce();
+        $this->enforce(ticketSales: true);
         $this->buyTicket();
 
         $this->scan(coordinates: self::INSIDE)->assertOk();
 
         $this->assertSame(1, $this->card->qrCodes()->first()->scans_count);
+    }
+
+    public function test_sin_venta_de_boletos_basta_con_estar_dentro_para_iniciar_y_responder(): void
+    {
+        $this->enforce();
+
+        $duel = $this->scan(coordinates: self::INSIDE)->assertOk();
+
+        $this->submit($duel, self::INSIDE)->assertCreated()->assertJsonPath('data.outcome', 'won');
+    }
+
+    public function test_sin_venta_de_boletos_se_sigue_exigiendo_la_ubicacion(): void
+    {
+        $this->enforce();
+
+        $this->scan(coordinates: self::OUTSIDE)->assertForbidden()->assertJsonPath('data.reason', 'outside_zoo');
+        $this->scan()->assertStatus(422)->assertJsonPath('data.reason', 'location_required');
+    }
+
+    public function test_sin_venta_de_boletos_el_mapa_no_pide_boleto_y_coincide_con_post_duels(): void
+    {
+        $this->enforce();
+
+        $map = $this->zooDeckMap(self::INSIDE);
+
+        $this->assertSame(
+            ['enforced' => true, 'ticket' => false, 'inside_zoo' => true, 'can_duel' => true, 'reason' => null],
+            $map->json('data.visit')
+        );
+        $this->assertTrue($this->mapCard($map, $this->card)['can_duel']);
+        $this->assertNull($this->mapCard($map, $this->card)['reason']);
+
+        $this->scan(coordinates: self::INSIDE)->assertOk();
+    }
+
+    public function test_el_aviso_de_boleto_sin_validaciones_depende_de_la_venta(): void
+    {
+        $this->assertSame(
+            ['enforced' => false, 'ticket' => false, 'inside_zoo' => true, 'can_duel' => true, 'reason' => null],
+            $this->zooDeckMap(self::INSIDE)->json('data.visit')
+        );
+
+        $this->enforce(false, ticketSales: true);
+
+        $this->assertSame(
+            ['enforced' => false, 'ticket' => false, 'inside_zoo' => true, 'can_duel' => true, 'reason' => 'no_ticket'],
+            $this->zooDeckMap(self::INSIDE)->json('data.visit')
+        );
     }
 
     public function test_un_qr_invalido_sigue_dando_404_antes_de_las_validaciones(): void
@@ -458,7 +515,7 @@ class ZooDeckValidationTest extends TestCase
         );
         $this->assertTrue($this->mapCard($this->zooDeckMap(), $this->card)['can_duel']);
 
-        $this->enforce();
+        $this->enforce(ticketSales: true);
 
         $this->assertSame('location_required', $this->mapCard($this->zooDeckMap(), $this->card)['reason']);
         $this->assertSame('outside_zoo', $this->zooDeckMap(self::OUTSIDE)->json('data.visit.reason'));
@@ -485,7 +542,7 @@ class ZooDeckValidationTest extends TestCase
             'locked_until' => now()->addHour(),
         ]);
 
-        $this->enforce();
+        $this->enforce(ticketSales: true);
         $this->buyTicket();
 
         $expectedStatus = [

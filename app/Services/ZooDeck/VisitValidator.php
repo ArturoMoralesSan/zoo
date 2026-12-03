@@ -9,8 +9,8 @@ use App\Models\ZooZone;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Reglas de visita para jugar ZooDeck: estar dentro del zoológico
- * y tener un boleto pagado hoy.
+ * Reglas de visita para jugar ZooDeck: estar dentro del zoológico y, solo mientras la
+ * app venda boletos (ver ticketRequired()), tener un boleto pagado hoy.
  *
  * El mapa de ZooDeck, validate-capture y los duelos usan esta misma clase,
  * así que lo que el mapa ofrece es lo que el servidor acepta.
@@ -32,7 +32,17 @@ class VisitValidator
     }
 
     /**
-     * Boleto activo de una orden pagada hoy.
+     * El boleto solo cuenta mientras la app los venda (`APP_TICKET_SALES_ENABLED`): si se
+     * compran en taquilla, casi nadie lo tiene ligado a su cuenta. Encender la venta hace
+     * que los duelos también exijan boleto cuando las validaciones están activas.
+     */
+    public function ticketRequired(): bool
+    {
+        return (bool) config('app.ticket_sales_enabled');
+    }
+
+    /**
+     * Boleto activo de una orden pagada hoy, se exija o no para retar.
      *
      * Las órdenes no tienen fecha de visita ni hay registro en la entrada
      * (`used_at` nunca se llena), así que el día de pago es el día de visita.
@@ -100,7 +110,7 @@ class VisitValidator
             return self::REASON_OUTSIDE_ZOO;
         }
 
-        if (! $this->hasTicketForToday($user)) {
+        if ($this->ticketRequired() && ! $this->hasTicketForToday($user)) {
             return self::REASON_NO_TICKET;
         }
 
@@ -109,6 +119,7 @@ class VisitValidator
 
     /**
      * Estado de la visita para el mapa de ZooDeck, con la misma prioridad que reason().
+     * `ticket` dice si tiene boleto de hoy aunque no se exija.
      *
      * @return array{enforced: bool, ticket: bool, inside_zoo: bool|null, can_duel: bool, reason: string|null}
      */
@@ -121,7 +132,7 @@ class VisitValidator
         $reason = match (true) {
             ! $hasLocation => self::REASON_LOCATION_REQUIRED,
             ! $insideZoo => self::REASON_OUTSIDE_ZOO,
-            ! $ticket => self::REASON_NO_TICKET,
+            $this->ticketRequired() && ! $ticket => self::REASON_NO_TICKET,
             default => null,
         };
 
