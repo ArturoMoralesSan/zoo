@@ -69,6 +69,33 @@ class EventsTest extends TestCase
             ]]]]);
     }
 
+    public function test_shows_one_active_event(): void
+    {
+        $event = $this->event('Taller', ['is_featured' => true, 'capacity' => 20]);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson(route('api.events.show', $event))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.name', 'Taller')
+            ->assertJsonPath('data.capacity', 20)
+            ->assertJsonPath('data.is_featured', true);
+    }
+
+    public function test_hides_inactive_events(): void
+    {
+        $event = $this->event('Oculto', ['is_active' => false]);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson(route('api.events.show', $event))
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
+
+        $this->getJson(route('api.events.show', 999))->assertNotFound();
+    }
+
     public function test_explore_keeps_its_featured_events_shape(): void
     {
         $this->event('Destacado', ['is_featured' => true]);

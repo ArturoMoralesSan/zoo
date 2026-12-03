@@ -29,6 +29,7 @@ class EventResource extends JsonResource
             'end_at' => $this->end_at?->toISOString(),
             'image' => $this->image ? url(Storage::url($this->image)) : null,
             'capacity' => $this->capacity,
+            'is_featured' => $this->is_featured,
             'zone' => $this->zone
                 ? [
                     'id' => $this->zone->id,
