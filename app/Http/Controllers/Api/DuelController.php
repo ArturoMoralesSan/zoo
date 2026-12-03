@@ -53,8 +53,9 @@ class DuelController extends Controller
      * `attempts.locked_until` (423). Al terminar la espera, los intentos vuelven a `max`.
      *
      * **Validaciones de visita:** con `APP_ZOODECK_ENFORCE_VALIDATIONS=1`, `latitude` y
-     * `longitude` son obligatorias, deben caer dentro de una zona activa del zoológico y el
-     * usuario necesita un boleto de una orden pagada hoy. Si se envía `accuracy` (metros,
+     * `longitude` son obligatorias y deben caer dentro de una zona activa del zoológico. Si
+     * además la app vende boletos (`APP_TICKET_SALES_ENABLED=1`), el usuario necesita un boleto
+     * de una orden pagada hoy; con la venta apagada nunca se responde `no_ticket`. Si se envía `accuracy` (metros,
      * la precisión que reporta el GPS), un punto a esa distancia del borde cuenta como dentro,
      * hasta un tope de 30 m (`APP_ZOODECK_LOCATION_TOLERANCE`). Apagadas, las coordenadas son
      * opcionales y no se revisa nada. `GET /map/species` muestra lo mismo por adelantado.
@@ -68,7 +69,7 @@ class DuelController extends Controller
      * | 410 | El código QR venció | — |
      * | 422 | La tarjeta aún no tiene preguntas | — |
      * | 423 | Agotó sus intentos; la tarjeta está bloqueada | `attempts` (con `locked_until`) |
-     * | 403 | Fuera del zoológico, o sin boleto pagado hoy (validaciones activas) | `reason`: `outside_zoo` o `no_ticket` |
+     * | 403 | Fuera del zoológico, o sin boleto pagado hoy si la app vende boletos (validaciones activas) | `reason`: `outside_zoo` o `no_ticket` |
      * | 422 | Faltan `latitude`/`longitude` (validaciones activas) | `reason`: `location_required` |
      */
     public function store(StartDuelRequest $request): JsonResponse
@@ -124,8 +125,9 @@ class DuelController extends Controller
      * preguntas nuevas).
      *
      * **Validaciones de visita:** con `APP_ZOODECK_ENFORCE_VALIDATIONS=1`, `latitude` y
-     * `longitude` son obligatorias, deben caer dentro de una zona activa del zoológico y el
-     * usuario necesita un boleto de una orden pagada hoy. Si se envía `accuracy` (metros,
+     * `longitude` son obligatorias y deben caer dentro de una zona activa del zoológico. Si
+     * además la app vende boletos (`APP_TICKET_SALES_ENABLED=1`), el usuario necesita un boleto
+     * de una orden pagada hoy; con la venta apagada nunca se responde `no_ticket`. Si se envía `accuracy` (metros,
      * la precisión que reporta el GPS), un punto a esa distancia del borde cuenta como dentro,
      * hasta un tope de 30 m (`APP_ZOODECK_LOCATION_TOLERANCE`). Apagadas, las coordenadas son
      * opcionales y no se revisa nada. Se vuelven a revisar al responder.
@@ -138,7 +140,7 @@ class DuelController extends Controller
      * | 404 | El duelo no existe, o la tarjeta ya no está disponible | — |
      * | 409 | El duelo ya fue respondido | — |
      * | 422 | Las respuestas no corresponden a las preguntas del duelo | — |
-     * | 403 | Fuera del zoológico, o sin boleto pagado hoy (validaciones activas) | `reason`: `outside_zoo` o `no_ticket` |
+     * | 403 | Fuera del zoológico, o sin boleto pagado hoy si la app vende boletos (validaciones activas) | `reason`: `outside_zoo` o `no_ticket` |
      * | 422 | Faltan `latitude`/`longitude` (validaciones activas) | `reason`: `location_required` |
      *
      * @response array{success: true, message: string, data: DuelResultResource}
