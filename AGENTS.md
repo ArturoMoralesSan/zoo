@@ -212,8 +212,11 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   the cards index, and their revoke and reset endpoints, exist only when
   `APP_ZOODECK_DEV=1` (`config('app.zoodeck_dev')`). Otherwise the endpoints return 404.
 - **Visit validations:** with `APP_ZOODECK_ENFORCE_VALIDATIONS=1`, `POST /api/duels` and
-  `/submit` require `latitude`/`longitude` inside an active zone and an active ticket from
+  `/submit` require `latitude`/`longitude` inside an active zone and, only while the app sells
+  tickets (`APP_TICKET_SALES_ENABLED=1`, `VisitValidator::ticketRequired()`), an active ticket from
   an order paid today (there is no visit date and no gate check-in, `used_at` is never set).
+  So turning ticket sales on also makes duels require a ticket; with sales off `no_ticket` is
+  never returned, though the `ticket` field still reports whether the user has one.
   Refusals are `DuelException` with `data.reason` (`location_required` 422, `outside_zoo`
   and `no_ticket` 403). `Services/ZooDeck/VisitValidator` is the only place these rules live;
   `validate-capture` and the ZooDeck map (`GET /api/map/species`, same zone shape as
@@ -316,8 +319,8 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `AccountDeletionRequest`; admins handle it in Administración → Solicitudes de baja
   (`account_deletions.view|handle`, not staff), optionally deleting the matching app account with
   the same service. There is no payment gateway yet: app ticket
-  orders and donations are approved without charging only with `APP_PAYMENTS_SIMULATED`
-  (default: on only with `APP_ENV=local`), otherwise they return 503. Rewards have
+  orders and donations return 503 unless `APP_TICKET_SALES_ENABLED` / `APP_DONATIONS_ENABLED` are
+  on (default off; `GET /api/payments/status`), and then stay pending, never approved. Rewards have
   `max_per_user` (null = unlimited), checked inside the redemption transaction.
 - **Points:** `PointService::add()` applies a `PointRule` by type and throws if it is missing or
   inactive; `addIfRuleActive()` skips it instead. Levels never go down, and redeeming a reward

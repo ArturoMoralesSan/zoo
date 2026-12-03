@@ -140,9 +140,11 @@ return [
     | Validaciones de visita de ZooDeck
     |--------------------------------------------------------------------------
     |
-    | Exige que el visitante esté dentro del zoológico y tenga un boleto
-    | pagado hoy para iniciar y responder duelos. Se apaga para probar
-    | ZooDeck fuera del zoológico.
+    | Exige que el visitante esté dentro del zoológico para iniciar y responder
+    | duelos. Si además la app vende boletos (ticket_sales_enabled, más abajo),
+    | también exige un boleto pagado hoy. Necesita zonas activas en el panel: sin
+    | ellas todos cuentan como fuera. Se apaga para probar ZooDeck fuera del
+    | zoológico.
     |
     */
 
@@ -167,6 +169,9 @@ return [
     |
     | Enciéndelas solo al conectar la pasarela: sin ella, lo que se compra o
     | dona desde la app queda pendiente y nunca se aprueba ahí.
+    |
+    | Ojo: encender la venta de boletos también hace que los duelos exijan un
+    | boleto pagado hoy cuando zoodeck_enforce_validations está activo.
     |
     */
 

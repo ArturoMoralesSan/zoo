@@ -344,7 +344,9 @@ class MapController extends Controller
      *
      * **`visit`**: si el usuario puede retar ahora, con las mismas reglas que `POST /duels`.
      * Con `APP_ZOODECK_ENFORCE_VALIDATIONS` apagado, `can_duel` es `true` aunque `ticket` o
-     * `inside_zoo` sean falsos; se muestran solo como aviso.
+     * `inside_zoo` sean falsos; se muestran solo como aviso. `ticket` dice si tiene un boleto
+     * pagado hoy, pero solo se exige (y solo entonces `reason` puede ser `no_ticket`) mientras
+     * la app venda boletos (`APP_TICKET_SALES_ENABLED`).
      *
      * **Cada tarjeta** (`species_locations[].species.cards[]`) trae su `status` para el
      * usuario (`owned`, `locked`, `available`), sus `attempts` (como en el 423 de
@@ -505,8 +507,9 @@ class MapController extends Controller
      * Comprueba que el usuario autenticado sea el de la URL, si las coordenadas están dentro
      * de una zona activa del zoológico (`zones`) y si tiene un boleto de una orden pagada hoy
      * (`ticket`). Acepta `?accuracy=` (metros) con el mismo margen que los duelos.
-     * `enforced` indica si `POST /duels` exige ambas cosas
-     * (`APP_ZOODECK_ENFORCE_VALIDATIONS`). Son las mismas reglas que usan los duelos y el
+     * `enforced` indica si `POST /duels` exige la visita (`APP_ZOODECK_ENFORCE_VALIDATIONS`):
+     * siempre `zones`, y `ticket` solo mientras la app venda boletos
+     * (`APP_TICKET_SALES_ENABLED`). Son las mismas reglas que usan los duelos y el
      * mapa de ZooDeck.
      */
     public function validateCapture(
