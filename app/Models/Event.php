@@ -5,7 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon $start_at
+ * @property Carbon|null $end_at
+ */
 class Event extends Model
 {
     use HasFactory;
@@ -35,6 +40,9 @@ class Event extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<ZooZone, $this>
+     */
     public function zone(): BelongsTo
     {
         return $this->belongsTo(
