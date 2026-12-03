@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Level;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\RefreshesInMemoryDatabase;
 use Tests\TestCase;
@@ -43,6 +44,24 @@ class RegisterTest extends TestCase
             'password_confirmation' => 'Secreta-123',
             'age_confirmed' => true,
         ], $overrides);
+    }
+
+    public function test_password_needs_8_characters_with_letters_and_numbers_not_the_panel_rule(): void
+    {
+        // La regla del panel en producción: no debe aplicarse a las cuentas de la app.
+        Password::defaults(fn () => Password::min(12)->mixedCase()->symbols());
+
+        foreach (['zoo1234', 'zoologico', '12345678'] as $weak) {
+            $this->postJson('/api/register', $this->payload([
+                'password' => $weak,
+                'password_confirmation' => $weak,
+            ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+        }
+
+        $this->postJson('/api/register', $this->payload([
+            'password' => 'zoo12345',
+            'password_confirmation' => 'zoo12345',
+        ]))->assertCreated();
     }
 
     public function test_requires_the_age_declaration(): void
