@@ -286,13 +286,9 @@ Route::middleware(['auth', 'verified', 'panel'])
                 'show',
                 'destroy',
             ])
-            ->middleware([
-                'index' => 'permission:ticket-orders.view',
-                'create' => 'permission:ticket-orders.create',
-                'store' => 'permission:ticket-orders.create',
-                'show' => 'permission:ticket-orders.view',
-                'destroy' => 'permission:ticket-orders.delete',
-            ]);
+            ->middlewareFor(['index', 'show'], 'permission:ticket-orders.view')
+            ->middlewareFor(['create', 'store'], 'permission:ticket-orders.create')
+            ->middlewareFor('destroy', 'permission:ticket-orders.delete');
 
         Route::resource('zoo-zones', ZooZoneController::class)
             ->middlewareFor(['index', 'show'], 'permission:zoo-zones.view')
