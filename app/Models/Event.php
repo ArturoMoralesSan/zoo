@@ -10,6 +10,8 @@ use Illuminate\Support\Carbon;
 /**
  * @property Carbon $start_at
  * @property Carbon|null $end_at
+ * @property bool $is_featured
+ * @property bool $is_active
  */
 class Event extends Model
 {

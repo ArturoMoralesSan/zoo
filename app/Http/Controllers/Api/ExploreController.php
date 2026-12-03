@@ -39,6 +39,35 @@ class ExploreController extends Controller
     }
 
     /**
+     * Detalle de un evento
+     *
+     * Un evento activo con el mismo formato que la lista. Responde 404 si no existe o si
+     * el zoológico lo desactivó; un evento ya terminado sí se puede consultar.
+     *
+     * @response array{success: true, data: EventResource}
+     * @response 404 array{success: false, message: string}
+     */
+    public function show(int $event): JsonResponse
+    {
+        $event = Event::query()
+            ->with('zone:id,name')
+            ->where('is_active', true)
+            ->find($event);
+
+        if (! $event) {
+            return response()->json([
+                'success' => false,
+                'message' => 'El evento no existe o ya no está disponible.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => new EventResource($event),
+        ]);
+    }
+
+    /**
      * Todos los eventos
      *
      * Los eventos activos que aún no terminan (destacados o no), del más próximo al más
