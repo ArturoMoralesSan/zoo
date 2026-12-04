@@ -102,8 +102,18 @@ Tolerancias del servidor (`config/glb.php`): alto ±1 %, origen
 `max(1 mm, 0.1 % del tamaño)`. El navegador verifica con ±0.1 % en el alto.
 
 **En el juego (ViroReact):** coloca el modelo con `position` en el punto del
-ancla / plano detectado, `scale={[1, 1, 1]}` y **sin desplazamientos extra**.
-El modelo quedará apoyado sobre el plano y centrado en el punto tocado.
+ancla / plano detectado, `scale={[1, 1, 1]}` y, como único desplazamiento,
+`model_altitude` sumado a Y. Con 0, el modelo queda apoyado sobre el plano y
+centrado en el punto tocado.
+
+### Altura sobre el suelo (aves en vuelo)
+
+`cards.model_altitude` son los metros entre el suelo y la base del modelo (0 a
+`config('glb.max_altitude')`, 5 m; 0 = apoyado). Es un dato aparte: el GLB sigue
+apoyado en Y = 0, así que cambiarla no vuelve a escalar ni a subir el archivo. Se
+edita en "Tamaño real" (control deslizante o número) y la vista previa eleva el
+modelo con una línea hasta el suelo. Para la app, ver
+[model-altitude-app.md](model-altitude-app.md).
 
 ### Animaciones con desplazamiento (root motion)
 

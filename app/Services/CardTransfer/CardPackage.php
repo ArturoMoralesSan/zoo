@@ -76,6 +76,7 @@ final class CardPackage
         'model_final_height',
         'model_final_width',
         'model_final_depth',
+        'model_altitude',
         'is_active',
         'sort_order',
         'astucia',

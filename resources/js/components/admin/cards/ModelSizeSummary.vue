@@ -13,6 +13,7 @@ const props = defineProps<{
     width: number | null;
     depth: number | null;
     originalHeight: number | null;
+    altitude: number;
     editUrl: string;
 }>();
 
@@ -64,7 +65,14 @@ const factor = computed(() =>
             <Info :size="14" class="mt-0.5 shrink-0 text-[#187744]" />
             <span>
                 Así se verá en la app de realidad aumentada (1 unidad = 1 m),
-                apoyado en el suelo.
+                <template v-if="altitude > 0">
+                    a
+                    <span class="font-semibold text-[#244334]">
+                        {{ formatMeters(altitude) }}
+                    </span>
+                    del suelo.
+                </template>
+                <template v-else>apoyado en el suelo.</template>
                 <template v-if="factor">
                     Escala
                     <span class="font-semibold text-[#244334]">

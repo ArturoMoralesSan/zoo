@@ -4,6 +4,7 @@
  * Escala el modelo de forma uniforme respecto a su escala original, lo apoya
  * en el suelo con su centro inferior en el origen (el mismo contrato que el
  * archivo final) y agrega una cuadrícula de 1 m y un objeto de referencia.
+ * Con altura sobre el suelo, lo eleva y dibuja una línea hasta el suelo.
  */
 import type { TransformNode as BabylonTransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HTML3DElement } from '@babylonjs/viewer';
@@ -19,7 +20,11 @@ export interface SizeStage {
      * Alto del modelo tal como viene en el archivo (m).
      */
     readonly rawHeight: number;
-    update: (targetHeight: number | null, reference: SizeReference) => number;
+    update: (
+        targetHeight: number | null,
+        reference: SizeReference,
+        altitude?: number,
+    ) => number;
     fitCamera: () => number;
     dispose: () => void;
 }
@@ -28,8 +33,7 @@ export async function createSizeStage(
     details: ViewerDetails,
 ): Promise<SizeStage | null> {
     const root = details.model?.assetContainer.rootNodes[0] as
-        | BabylonTransformNode
-        | undefined;
+        BabylonTransformNode | undefined;
 
     if (!root) {
         return null;
@@ -128,13 +132,35 @@ export async function createSizeStage(
     body.position.y = 1.45 / 2;
     body.parent = person;
 
-    const head = CreateSphere('size-person-head', { diameter: 0.25, segments: 8 }, scene);
+    const head = CreateSphere(
+        'size-person-head',
+        { diameter: 0.25, segments: 8 },
+        scene,
+    );
     head.position.y = PERSON_HEIGHT - 0.125;
     head.parent = person;
 
     const cube = CreateBox('size-cube', { size: 1 }, scene);
     cube.position.y = 0.5;
     cube.parent = helpers;
+
+    /*
+     * Línea vertical de 1 m que se estira hasta la base del modelo elevado:
+     * sin ella, en perspectiva no se distingue "alto" de "lejos".
+     */
+    const altitudeLine = CreateLineSystem(
+        'size-altitude',
+        {
+            lines: [
+                [new Vector3(0, 0, 0), new Vector3(0, 1, 0)],
+                [new Vector3(-0.15, 0, 0), new Vector3(0.15, 0, 0)],
+                [new Vector3(0, 0, -0.15), new Vector3(0, 0, 0.15)],
+            ],
+        },
+        scene,
+    );
+    altitudeLine.color = Color3.FromHexString('#187744');
+    altitudeLine.parent = helpers;
 
     const prepareStatic = (mesh: typeof body) => {
         mesh.isPickable = false;
@@ -147,6 +173,8 @@ export async function createSizeStage(
         prepareStatic(mesh);
     }
 
+    prepareStatic(altitudeLine);
+
     let grid: ReturnType<typeof CreateLineSystem> | null = null;
     let gridSize = 0;
     let fitMin = new Vector3();
@@ -157,7 +185,15 @@ export async function createSizeStage(
      * matrices y solo se recalculan al cambiar el alto o la referencia.
      */
     const freezeHelpers = () => {
-        for (const node of [helpers, person, body, head, cube, grid]) {
+        for (const node of [
+            helpers,
+            person,
+            body,
+            head,
+            cube,
+            altitudeLine,
+            grid,
+        ]) {
             node?.unfreezeWorldMatrix();
             node?.freezeWorldMatrix();
         }
@@ -191,7 +227,11 @@ export async function createSizeStage(
         grid.parent = helpers;
     };
 
-    const update = (targetHeight: number | null, reference: SizeReference) =>
+    const update = (
+        targetHeight: number | null,
+        reference: SizeReference,
+        altitude = 0,
+    ) =>
         mutate(() => {
             const factor =
                 targetHeight && targetHeight > 0 ? targetHeight / rawHeight : 1;
@@ -201,12 +241,16 @@ export async function createSizeStage(
             root.computeWorldMatrix(true);
 
             /*
-             * Centro inferior del modelo en el origen.
+             * Centro inferior del modelo en el origen, o sobre él si vuela.
              */
             const { min, max } = measure();
 
             root.position.addInPlace(
-                new Vector3(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2),
+                new Vector3(
+                    -(min.x + max.x) / 2,
+                    altitude - min.y,
+                    -(min.z + max.z) / 2,
+                ),
             );
             root.computeWorldMatrix(true);
 
@@ -219,9 +263,16 @@ export async function createSizeStage(
              */
             const referenceHalfWidth = reference === 'person' ? 0.2 : 0.5;
             const referenceHeight =
-                reference === 'person' ? PERSON_HEIGHT : reference === 'cube' ? 1 : 0;
+                reference === 'person'
+                    ? PERSON_HEIGHT
+                    : reference === 'cube'
+                      ? 1
+                      : 0;
             const gap = Math.max(0.2, 0.15 * Math.max(height, referenceHeight));
             const referenceX = -(halfWidth + gap + referenceHalfWidth);
+
+            altitudeLine.setEnabled(altitude > 0);
+            altitudeLine.scaling.y = altitude || 1;
 
             person.setEnabled(reference === 'person');
             cube.setEnabled(reference === 'cube');
@@ -229,12 +280,18 @@ export async function createSizeStage(
             cube.position.x = referenceX;
 
             const left =
-                reference === 'none' ? -halfWidth : referenceX - referenceHalfWidth;
+                reference === 'none'
+                    ? -halfWidth
+                    : referenceX - referenceHalfWidth;
 
-            fitMin = new Vector3(left, 0, -Math.max(halfDepth, referenceHalfWidth));
+            fitMin = new Vector3(
+                left,
+                0,
+                -Math.max(halfDepth, referenceHalfWidth),
+            );
             fitMax = new Vector3(
                 halfWidth,
-                Math.max(height, referenceHeight),
+                Math.max(altitude + height, referenceHeight),
                 Math.max(halfDepth, referenceHalfWidth),
             );
 

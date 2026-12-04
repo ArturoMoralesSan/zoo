@@ -21,7 +21,7 @@ import {
 
 const props = defineProps<{
     model: CardModelSize;
-    errors: Partial<Record<'model_target_height', string>>;
+    errors: Partial<Record<'model_target_height' | 'model_altitude', string>>;
 }>();
 
 const minHeight = computed(() => props.model.config.minHeight);
@@ -55,6 +55,10 @@ const step = (direction: 1 | -1) => {
 const heightError = computed(
     () => props.model.heightError ?? props.errors.model_target_height ?? null,
 );
+
+const altitudeError = computed(
+    () => props.model.altitudeError ?? props.errors.model_altitude ?? null,
+);
 </script>
 
 <template>
@@ -69,8 +73,8 @@ const heightError = computed(
             <div>
                 <p class="text-sm font-semibold text-[#244334]">Tamaño real</p>
                 <p class="text-xs text-[#718477]">
-                    Alto que tendrá el modelo en la app de realidad aumentada
-                    (1 unidad = 1 metro).
+                    Alto que tendrá el modelo en la app de realidad aumentada (1
+                    unidad = 1 metro).
                 </p>
             </div>
         </div>
@@ -113,7 +117,9 @@ const heightError = computed(
                         type="button"
                         class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#C8DCCF] bg-white text-[#435D4C] transition hover:bg-[#F2F7F4] disabled:cursor-not-allowed disabled:opacity-50"
                         aria-label="Reducir alto"
-                        :disabled="model.height !== null && model.height <= minHeight"
+                        :disabled="
+                            model.height !== null && model.height <= minHeight
+                        "
                         @click="step(-1)"
                     >
                         <Minus :size="16" />
@@ -221,6 +227,66 @@ const heightError = computed(
                 </p>
             </div>
 
+            <!-- Altura sobre el suelo -->
+            <div class="form-field">
+                <label for="model_altitude" class="form-label">
+                    Altura sobre el suelo
+                </label>
+
+                <div class="flex items-center gap-3">
+                    <input
+                        type="range"
+                        min="0"
+                        :max="model.config.maxAltitude"
+                        step="0.05"
+                        class="h-2 min-w-0 flex-1 cursor-pointer accent-[#187744]"
+                        aria-label="Altura sobre el suelo en metros"
+                        :value="model.altitude ?? 0"
+                        @input="
+                            model.setAltitudeInput(
+                                ($event.target as HTMLInputElement).value,
+                            )
+                        "
+                    />
+
+                    <div class="relative w-28 shrink-0">
+                        <input
+                            id="model_altitude"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            placeholder="0"
+                            class="form-input pr-9 text-right font-semibold"
+                            :class="{ 'form-input-error': altitudeError }"
+                            :value="model.altitudeInput"
+                            :aria-invalid="Boolean(altitudeError)"
+                            aria-describedby="model_altitude_help"
+                            @input="
+                                model.setAltitudeInput(
+                                    ($event.target as HTMLInputElement).value,
+                                )
+                            "
+                        />
+
+                        <span
+                            class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-semibold text-[#718477]"
+                        >
+                            m
+                        </span>
+                    </div>
+                </div>
+
+                <p id="model_altitude_help" class="form-help">
+                    Para aves en vuelo: distancia del suelo a la base del
+                    modelo. Con 0 queda apoyado en el suelo. Entre 1 y 2.5 m se
+                    encuentra fácilmente en la pantalla.
+                </p>
+
+                <p v-if="altitudeError" class="form-error">
+                    {{ altitudeError }}
+                </p>
+            </div>
+
             <!-- Medidas -->
             <div v-if="model.original" class="space-y-2">
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -266,10 +332,7 @@ const heightError = computed(
                     :previous="sizes.previous"
                 />
 
-                <p
-                    v-if="model.sizeChanged"
-                    class="mt-1 text-xs text-[#718477]"
-                >
+                <p v-if="model.sizeChanged" class="mt-1 text-xs text-[#718477]">
                     Las texturas se vuelven a optimizar al guardar.
                 </p>
             </div>

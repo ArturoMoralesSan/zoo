@@ -577,6 +577,8 @@ class CardPackageImporter
         // Paquetes sin punto focal: centro, no el de la miniatura que se reemplaza.
         $values['thumbnail_focal_x'] ??= null;
         $values['thumbnail_focal_y'] ??= null;
+        // Paquetes anteriores a la altura: apoyado en el suelo.
+        $values['model_altitude'] = (float) ($values['model_altitude'] ?? 0);
 
         return $values;
     }

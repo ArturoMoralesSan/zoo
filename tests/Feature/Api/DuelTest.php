@@ -155,11 +155,22 @@ class DuelTest extends TestCase
         $this->assertSame(['id', 'answer'], array_keys($duel->json('data.questions.0.answers.0')));
         $this->assertSame(['max' => 2, 'left' => 2, 'locked_until' => null], $duel->json('data.attempts'));
         $this->assertSame(['attempt_id', 'attempts', 'card', 'questions'], array_keys($duel->json('data')));
-        $this->assertSame(['name', 'rarity', 'category_name', 'thumbnail_image', 'thumbnail_focal', 'stats', 'model_url', 'pack'], array_keys($duel->json('data.card')));
+        $this->assertSame(['name', 'rarity', 'category_name', 'thumbnail_image', 'thumbnail_focal', 'stats', 'model_url', 'model_altitude', 'pack'], array_keys($duel->json('data.card')));
         $this->assertNull($duel->json('data.card.thumbnail_focal'));
         $this->assertStringEndsWith('cards/9/models/quetzal.glb', $duel->json('data.card.model_url'));
         $this->assertSame($this->species->category->name, $duel->json('data.card.category_name'));
         $this->assertStringNotContainsString('is_correct', $duel->getContent());
+    }
+
+    public function test_start_and_win_return_the_model_altitude(): void
+    {
+        $this->card->update(['model_altitude' => 2.5]);
+
+        $duel = $this->startDuel()->assertOk()->assertJsonPath('data.card.model_altitude', 2.5);
+
+        $this->submit($duel, $this->answersFor($duel))
+            ->assertCreated()
+            ->assertJsonPath('data.card.model_altitude', 2.5);
     }
 
     public function test_start_returns_404_for_inactive_card(): void

@@ -13,6 +13,8 @@ export interface GlbTextureProfile {
 export interface GlbSizeConfig {
     minHeight: number;
     maxHeight: number;
+    // Altura máxima sobre el suelo (m).
+    maxAltitude: number;
     supportedExtensions: string[];
     textures: GlbTextureProfile;
 }
@@ -34,7 +36,9 @@ export const EXTREME_FACTOR_MIN = 0.01;
  * Convierte lo que escribe el usuario ("1", "1.5", "1,5", "0.05") en número.
  * Admite punto o coma decimal y como máximo 2 decimales; null si no es válido.
  */
-export const parseMeters = (value: string | number | null | undefined): number | null => {
+export const parseMeters = (
+    value: string | number | null | undefined,
+): number | null => {
     if (value === null || value === undefined) {
         return null;
     }
@@ -71,7 +75,10 @@ export const stepMeters = (
     return clampMeters(current + step * direction, config);
 };
 
-export const isHeightInRange = (value: number | null, config: GlbSizeConfig): boolean =>
+export const isHeightInRange = (
+    value: number | null,
+    config: GlbSizeConfig,
+): boolean =>
     value !== null && value >= config.minHeight && value <= config.maxHeight;
 
 export const formatMeters = (value: number | null | undefined): string =>

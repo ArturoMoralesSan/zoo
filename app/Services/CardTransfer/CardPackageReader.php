@@ -786,6 +786,7 @@ class CardPackageReader
             'attributes.model_final_height' => ['nullable', 'numeric'],
             'attributes.model_final_width' => ['nullable', 'numeric'],
             'attributes.model_final_depth' => ['nullable', 'numeric'],
+            'attributes.model_altitude' => ['nullable', 'numeric', 'min:0', 'max:'.config('glb.max_altitude')],
             'attributes.fade_color' => ['nullable', 'string', 'max:7'],
             'attributes.accent_color' => ['nullable', 'string', 'max:5'],
             'attributes.title_font_family' => ['nullable', 'string', 'max:255'],

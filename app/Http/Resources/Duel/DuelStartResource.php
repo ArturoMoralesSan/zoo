@@ -59,6 +59,12 @@ class DuelStartResource extends JsonResource
                 'model_url' => CardResource::publicUrl($this->card->model_file),
 
                 /**
+                 * Metros entre el suelo y la base del modelo (aves en vuelo): se suman a la
+                 * posición Y en AR. `0` = apoyado en el suelo. Ver docs/model-altitude-app.md.
+                 */
+                'model_altitude' => (float) $this->card->model_altitude,
+
+                /**
                  * Llaves del paquete sin conexión del modelo y la miniatura (las mismas
                  * que ya se revelan aquí), para colocar el animal sin descargar el GLB.
                  * La imagen final solo llega al ganar. Ver docs/offline-packs-backend.md.

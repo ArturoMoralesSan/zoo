@@ -85,6 +85,12 @@ class CardResource extends JsonResource
                 'model_url' => self::publicUrl($this->model_file),
 
                 /**
+                 * Metros entre el suelo y la base del modelo (aves en vuelo): se suman a la
+                 * posición Y en AR. `0` = apoyado en el suelo. Ver docs/model-altitude-app.md.
+                 */
+                'model_altitude' => (float) $this->model_altitude,
+
+                /**
                  * Llaves del paquete sin conexión: `id` (versión) y `key` (AES-256, base64)
                  * de cada archivo, para descifrar el `.bin` de `GET /cards/pack` sin
                  * descargarlo otra vez. `null` si la tarjeta no tiene ese archivo.

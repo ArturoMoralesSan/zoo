@@ -89,6 +89,8 @@ interface Card {
     model_final_height?: number | null;
     model_final_width?: number | null;
     model_final_depth?: number | null;
+    // Metros entre el suelo y la base del modelo; 0 = apoyado.
+    model_altitude?: number;
     is_active: boolean;
     sort_order: number;
     astucia?: number;
@@ -296,6 +298,7 @@ const modelSize = useCardModelSize(props.glbConfig, modelFile, {
     finalHeight: props.card.model_final_height ?? null,
     finalWidth: props.card.model_final_width ?? null,
     finalDepth: props.card.model_final_depth ?? null,
+    altitude: props.card.model_altitude ?? 0,
     originalUrl: props.modelOriginalUrl,
     fileBytes: props.fileSizes.model.current,
     originalBytes: props.fileSizes.model.original,
@@ -537,6 +540,11 @@ defineOptions({
                             :height="SIDEBAR_VIEWER_HEIGHT"
                             :size-preview="modelSize.hasModel"
                             :target-height="previewHeight"
+                            :altitude="
+                                modelSize.altitudeError
+                                    ? 0
+                                    : (modelSize.altitude ?? 0)
+                            "
                             :paused="previewTab !== 'model'"
                         />
                     </template>
@@ -1036,6 +1044,11 @@ defineOptions({
                                 height-class="h-[540px]"
                                 :size-preview="modelSize.hasModel"
                                 :target-height="previewHeight"
+                                :altitude="
+                                    modelSize.altitudeError
+                                        ? 0
+                                        : (modelSize.altitude ?? 0)
+                                "
                             />
                         </div>
                     </div>
