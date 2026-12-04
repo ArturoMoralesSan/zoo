@@ -43,6 +43,7 @@ class Card extends Model implements Creditable
         'model_final_height',
         'model_final_width',
         'model_final_depth',
+        'model_altitude',
         'is_active',
         'sort_order',
         'astucia',
@@ -78,6 +79,8 @@ class Card extends Model implements Creditable
         'model_final_height' => 'float',
         'model_final_width' => 'float',
         'model_final_depth' => 'float',
+        // Metros entre el suelo y la base del modelo; 0 = apoyado.
+        'model_altitude' => 'float',
 
         // Peso de cada imagen antes de comprimirla: { generated, thumbnail, artwork }.
         'image_original_bytes' => 'array',

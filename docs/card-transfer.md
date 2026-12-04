@@ -97,6 +97,8 @@ php artisan cards:import ruta.zip [--overwrite] [--settings] [--dry-run]
 - **QR:** con tokens, el QR impreso sigue sirviendo y, si otra tarjeta ya usa el token, se
   crea con uno nuevo. Sin tokens, solo las tarjetas nuevas reciben QR (con tokens nuevos).
 - **Licencias:** por slug. Una que no existe se crea desactivada (`is_selectable = false`).
+- **Altura del modelo:** `model_altitude` (en `attributes`) es opcional dentro de la versión 3; sin
+  ella, el modelo queda apoyado en el suelo.
 - **Punto focal:** `focal_x`/`focal_y` (0 a 1) de cada imagen de especie y
   `thumbnail_focal_x`/`_y` de la tarjeta (en `attributes`) son opcionales dentro de la versión 3:
   los paquetes anteriores se importan con null (centro).

@@ -25,6 +25,10 @@ export interface StoredModel {
     finalWidth: number | null;
     finalDepth: number | null;
     /*
+     * Metros entre el suelo y la base del modelo.
+     */
+    altitude?: number | null;
+    /*
      * Ruta autorizada que entrega el original (o el archivo actual en
      * modelos anteriores al escalado).
      */
@@ -47,10 +51,13 @@ export interface ModelFormFields {
     model_final_height?: number;
     model_final_width?: number;
     model_final_depth?: number;
+    model_altitude?: number;
 }
 
 const errorMessage = (error: unknown): string =>
-    error instanceof Error ? error.message : 'No se pudo procesar el modelo 3D.';
+    error instanceof Error
+        ? error.message
+        : 'No se pudo procesar el modelo 3D.';
 
 /**
  * Estado del tamaño real del modelo 3D en los formularios de tarjetas.
@@ -75,9 +82,31 @@ export function useCardModelSize(
         ? roundMeters(stored.finalHeight)
         : null;
 
-    const inspected = ref<
-        (GlbDimensions & { warnings: string[] }) | null
-    >(null);
+    /*
+     * Altura sobre el suelo (aves en vuelo). Es independiente del archivo:
+     * cambiarla no lo vuelve a generar. Vacío = apoyado en el suelo.
+     */
+    const altitudeInput = ref(String(roundMeters(stored?.altitude ?? 0)));
+
+    const altitude = computed(() =>
+        altitudeInput.value.trim() === ''
+            ? 0
+            : parseMeters(altitudeInput.value),
+    );
+
+    const altitudeError = computed<string | null>(() =>
+        altitude.value !== null && altitude.value <= config.maxAltitude
+            ? null
+            : `Ingresa una altura entre 0 y ${config.maxAltitude} m`,
+    );
+
+    const setAltitudeInput = (value: string) => {
+        altitudeInput.value = value;
+    };
+
+    const inspected = ref<(GlbDimensions & { warnings: string[] }) | null>(
+        null,
+    );
 
     const inspecting = ref(false);
     const error = ref<string | null>(null);
@@ -137,7 +166,9 @@ export function useCardModelSize(
         () => Boolean(file.value) || sizeChanged.value,
     );
 
-    const isRequired = computed(() => Boolean(file.value) || storedHeight !== null);
+    const isRequired = computed(
+        () => Boolean(file.value) || storedHeight !== null,
+    );
 
     const heightError = computed<string | null>(() => {
         if (!hasModel.value) {
@@ -178,7 +209,10 @@ export function useCardModelSize(
     const warnings = computed(() => {
         const list = [...(inspected.value?.warnings ?? [])];
 
-        if (original.value && original.value.height > SUSPICIOUS_ORIGINAL_HEIGHT) {
+        if (
+            original.value &&
+            original.value.height > SUSPICIOUS_ORIGINAL_HEIGHT
+        ) {
             list.push(
                 `El archivo mide ${formatMeters(original.value.height)} de alto: probablemente se exportó en centímetros. Revisa el alto final.`,
             );
@@ -186,7 +220,8 @@ export function useCardModelSize(
 
         if (
             factor.value !== null &&
-            (factor.value > EXTREME_FACTOR_MAX || factor.value < EXTREME_FACTOR_MIN)
+            (factor.value > EXTREME_FACTOR_MAX ||
+                factor.value < EXTREME_FACTOR_MIN)
         ) {
             list.push(
                 'La escala es muy grande o muy pequeña: confirma que el alto final sea el correcto.',
@@ -201,56 +236,58 @@ export function useCardModelSize(
      */
     let inspectToken = 0;
 
-    watch(
-        file,
-        async (value) => {
-            const token = ++inspectToken;
+    watch(file, async (value) => {
+        const token = ++inspectToken;
 
-            inspected.value = null;
-            error.value = null;
-            touched.value = false;
-            estimatedBytes.value = null;
-            estimating.value = false;
+        inspected.value = null;
+        error.value = null;
+        touched.value = false;
+        estimatedBytes.value = null;
+        estimating.value = false;
 
-            if (!value) {
+        if (!value) {
+            inspecting.value = false;
+            heightInput.value =
+                storedHeight !== null ? String(storedHeight) : '';
+
+            return;
+        }
+
+        // Modelo nuevo: el alto se vuelve a pedir.
+        heightInput.value = '';
+        inspecting.value = true;
+
+        try {
+            const buffer = await value.arrayBuffer();
+            const { inspectGlb } = await import('@/lib/glb/resizeGlb');
+            const result = await inspectGlb(buffer, {
+                supportedExtensions: config.supportedExtensions,
+            });
+
+            if (token === inspectToken) {
+                inspected.value = result;
+                void estimate(buffer, result.height, token);
+            }
+        } catch (exception) {
+            if (token === inspectToken) {
+                error.value = errorMessage(exception);
+            }
+        } finally {
+            if (token === inspectToken) {
                 inspecting.value = false;
-                heightInput.value = storedHeight !== null ? String(storedHeight) : '';
-
-                return;
             }
-
-            // Modelo nuevo: el alto se vuelve a pedir.
-            heightInput.value = '';
-            inspecting.value = true;
-
-            try {
-                const buffer = await value.arrayBuffer();
-                const { inspectGlb } = await import('@/lib/glb/resizeGlb');
-                const result = await inspectGlb(buffer, {
-                    supportedExtensions: config.supportedExtensions,
-                });
-
-                if (token === inspectToken) {
-                    inspected.value = result;
-                    void estimate(buffer, result.height, token);
-                }
-            } catch (exception) {
-                if (token === inspectToken) {
-                    error.value = errorMessage(exception);
-                }
-            } finally {
-                if (token === inspectToken) {
-                    inspecting.value = false;
-                }
-            }
-        },
-    );
+        }
+    });
 
     /*
      * Mismo proceso que al guardar, con el alto del archivo (escala 1): el
      * alto no cambia el peso, así que el resultado es el peso final.
      */
-    async function estimate(buffer: ArrayBuffer, sourceHeight: number, token: number) {
+    async function estimate(
+        buffer: ArrayBuffer,
+        sourceHeight: number,
+        token: number,
+    ) {
         estimating.value = true;
 
         try {
@@ -294,7 +331,12 @@ export function useCardModelSize(
      * Modelos anteriores al escalado: se mide el archivo actual (es el original).
      */
     const inspectStoredOriginal = async () => {
-        if (file.value || original.value || !stored?.originalUrl || !stored.modelFile) {
+        if (
+            file.value ||
+            original.value ||
+            !stored?.originalUrl ||
+            !stored.modelFile
+        ) {
             return;
         }
 
@@ -331,7 +373,9 @@ export function useCardModelSize(
         });
 
         if (!response.ok) {
-            throw new Error('No se pudo descargar el archivo original del modelo.');
+            throw new Error(
+                'No se pudo descargar el archivo original del modelo.',
+            );
         }
 
         originalBuffer = await response.arrayBuffer();
@@ -363,19 +407,30 @@ export function useCardModelSize(
 
     /*
      * Generar el archivo escalado antes de enviar el formulario.
-     * Devuelve los campos a enviar ({} si el modelo no cambió); lanza un
+     * Devuelve los campos a enviar (solo la altura si el archivo no cambió); lanza un
      * error (y lo muestra en el panel) si no se puede procesar.
      */
     const process = async (): Promise<ModelFormFields> => {
         touched.value = true;
         error.value = null;
 
-        if (!needsProcessing.value) {
+        if (!hasModel.value) {
             return {};
         }
 
+        if (altitudeError.value || altitude.value === null) {
+            throw new Error(altitudeError.value ?? 'Altura no válida.');
+        }
+
+        const altitudeField = { model_altitude: altitude.value };
+
+        if (!needsProcessing.value) {
+            return altitudeField;
+        }
+
         if (heightError.value || height.value === null) {
-            const message = heightError.value ?? 'Ingresa el alto del modelo en metros.';
+            const message =
+                heightError.value ?? 'Ingresa el alto del modelo en metros.';
 
             error.value = message;
 
@@ -393,13 +448,21 @@ export function useCardModelSize(
                 textures: config.textures,
             });
 
-            const name = (file.value?.name ?? 'modelo.glb').replace(/\.glb$/i, '');
+            const name = (file.value?.name ?? 'modelo.glb').replace(
+                /\.glb$/i,
+                '',
+            );
 
             return {
+                ...altitudeField,
                 ...(file.value ? { model_original_file: file.value } : {}),
-                model_file: new File([result.glb as BlobPart], `${name}-escalado.glb`, {
-                    type: 'model/gltf-binary',
-                }),
+                model_file: new File(
+                    [result.glb as BlobPart],
+                    `${name}-escalado.glb`,
+                    {
+                        type: 'model/gltf-binary',
+                    },
+                ),
                 model_target_height: height.value,
                 model_original_height: result.originalHeight,
                 model_final_height: result.finalHeight,
@@ -418,6 +481,10 @@ export function useCardModelSize(
         heightInput,
         height,
         storedHeight,
+        altitudeInput,
+        altitude,
+        altitudeError,
+        setAltitudeInput,
         hasModel,
         isRequired,
         inspecting,

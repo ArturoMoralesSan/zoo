@@ -965,6 +965,50 @@ class CardAdminTest extends TestCase
         $this->assertEqualsWithDelta(1.5, $card->model_final_height, 0.0001);
     }
 
+    public function test_altitude_changes_without_touching_the_model_file(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $card = $this->cardWithModel();
+        $model = $card->model_file;
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.cards.update', $card), $this->updatePayload($card, ['model_altitude' => '1.75']))
+            ->assertSessionHasNoErrors();
+
+        $card->refresh();
+        $this->assertSame(1.75, $card->model_altitude);
+        $this->assertSame($model, $card->model_file);
+        Storage::disk('public')->assertExists($model);
+
+        // Sin el campo se conserva.
+        $this->actingAs($this->admin)
+            ->put(route('admin.cards.update', $card), $this->updatePayload($card))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1.75, $card->refresh()->model_altitude);
+
+        // Al eliminar el modelo vuelve al suelo.
+        $this->actingAs($this->admin)->delete(route('admin.cards.model.destroy', $card));
+
+        $this->assertSame(0.0, $card->refresh()->model_altitude);
+    }
+
+    public function test_altitude_must_be_within_range(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+
+        $card = $this->cardWithModel();
+
+        foreach (['-0.5', '5.01', 'alto', ''] as $altitude) {
+            $this->actingAs($this->admin)
+                ->put(route('admin.cards.update', $card), $this->updatePayload($card, ['model_altitude' => $altitude]))
+                ->assertSessionHasErrors('model_altitude');
+        }
+    }
+
     public function test_legacy_card_keeps_its_current_file_as_the_original(): void
     {
         Storage::fake('public');

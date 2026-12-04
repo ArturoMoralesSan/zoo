@@ -88,6 +88,18 @@ trait CardModelValidationRules
                 'numeric',
                 'min:0',
             ],
+
+            /*
+             * No depende del archivo: se puede cambiar sin volver a escalarlo.
+             */
+            'model_altitude' => [
+                'sometimes',
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0',
+                'max:'.config('glb.max_altitude'),
+            ],
         ];
     }
 
@@ -106,6 +118,7 @@ trait CardModelValidationRules
             'model_final_height' => 'alto final del modelo',
             'model_final_width' => 'ancho final del modelo',
             'model_final_depth' => 'largo final del modelo',
+            'model_altitude' => 'altura sobre el suelo',
         ];
     }
 }

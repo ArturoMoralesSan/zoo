@@ -25,6 +25,11 @@ return [
     'max_height' => 100,
 
     /*
+     * Altura máxima sobre el suelo (aves en vuelo), en metros.
+     */
+    'max_altitude' => 5,
+
+    /*
      * Diferencia máxima entre el alto pedido y el del archivo (1 %).
      */
     'height_tolerance' => 0.01,

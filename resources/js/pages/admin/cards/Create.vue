@@ -361,6 +361,11 @@ defineOptions({
                             :height="SIDEBAR_VIEWER_HEIGHT"
                             :size-preview="modelSize.hasModel"
                             :target-height="previewHeight"
+                            :altitude="
+                                modelSize.altitudeError
+                                    ? 0
+                                    : (modelSize.altitude ?? 0)
+                            "
                             :paused="previewTab !== 'model'"
                         />
                     </template>
@@ -763,6 +768,11 @@ defineOptions({
                                 height-class="h-[540px]"
                                 :size-preview="modelSize.hasModel"
                                 :target-height="previewHeight"
+                                :altitude="
+                                    modelSize.altitudeError
+                                        ? 0
+                                        : (modelSize.altitude ?? 0)
+                                "
                             />
                         </div>
                     </div>

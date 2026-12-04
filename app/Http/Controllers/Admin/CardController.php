@@ -55,6 +55,7 @@ class CardController extends Controller
         'model_final_height' => null,
         'model_final_width' => null,
         'model_final_depth' => null,
+        'model_altitude' => 0,
     ];
 
     public function __construct(private CardImageOptimizer $imageOptimizer) {}
@@ -708,6 +709,11 @@ class CardController extends Controller
             'win_message' => $message('win_message'),
             'retry_message' => $message('retry_message'),
             'locked_message' => $message('locked_message'),
+
+            // Sin modelo, el formulario no la envía.
+            ...(isset($validated['model_altitude'])
+                ? ['model_altitude' => (float) $validated['model_altitude']]
+                : []),
         ];
     }
 
@@ -831,13 +837,14 @@ class CardController extends Controller
     /**
      * Configuración del tamaño de los modelos 3D para los formularios.
      *
-     * @return array{minHeight: float, maxHeight: float, supportedExtensions: array<int, string>}
+     * @return array{minHeight: float, maxHeight: float, maxAltitude: float, supportedExtensions: array<int, string>}
      */
     private function glbConfig(): array
     {
         return [
             'minHeight' => (float) config('glb.min_height'),
             'maxHeight' => (float) config('glb.max_height'),
+            'maxAltitude' => (float) config('glb.max_altitude'),
             'supportedExtensions' => array_values(config('glb.supported_extensions', [])),
             'textures' => [
                 'maxSize' => (int) config('glb.textures.max_size'),

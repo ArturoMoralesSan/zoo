@@ -84,6 +84,8 @@ interface Card {
     model_final_height?: number | null;
     model_final_width?: number | null;
     model_final_depth?: number | null;
+    // Metros entre el suelo y la base del modelo; 0 = apoyado.
+    model_altitude?: number;
     is_active: boolean;
     sort_order: number;
     astucia?: number;
@@ -396,6 +398,7 @@ defineOptions({
                             extension="glb"
                             :height="SIDEBAR_VIEWER_HEIGHT"
                             :size-preview="Boolean(modelPreviewSource)"
+                            :altitude="card.model_altitude ?? 0"
                             :paused="previewTab !== 'model'"
                             empty-text="Esta tarjeta no tiene un modelo 3D asociado."
                         />
@@ -823,6 +826,7 @@ defineOptions({
                             :original-height="
                                 card.model_original_height ?? null
                             "
+                            :altitude="card.model_altitude ?? 0"
                             :edit-url="admin.cards.edit(card.id).url"
                         />
 
@@ -846,6 +850,7 @@ defineOptions({
                             extension="glb"
                             height-class="h-[540px]"
                             size-preview
+                            :altitude="card.model_altitude ?? 0"
                         />
 
                         <a

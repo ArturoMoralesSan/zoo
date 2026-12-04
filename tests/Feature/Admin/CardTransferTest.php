@@ -744,6 +744,18 @@ class CardTransferTest extends TestCase
         $this->assertSame(['x' => 0.3, 'y' => 0.6], Card::where('uuid', $card->uuid)->firstOrFail()->thumbnailFocal());
     }
 
+    public function test_model_altitude_travels_with_the_card(): void
+    {
+        $card = $this->createCard();
+        $card->update(['model_altitude' => 1.75]);
+
+        $zip = $this->export();
+        $this->deleteCard($card);
+        $this->confirm($this->upload($zip));
+
+        $this->assertSame(1.75, Card::where('uuid', $card->uuid)->firstOrFail()->model_altitude);
+    }
+
     public function test_overwriting_a_species_replaces_its_image_credits(): void
     {
         $this->dressSpecies();

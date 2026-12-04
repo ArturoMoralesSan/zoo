@@ -46,6 +46,10 @@ const props = withDefaults(
         sizePreview?: boolean;
         targetHeight?: number | null;
         /*
+         * Metros entre el suelo y la base del modelo (con sizePreview).
+         */
+        altitude?: number;
+        /*
          * Clave en localStorage para el botón "Ocultar controles". Cada clave
          * guarda su propia preferencia (p. ej. la vista previa de la tarjeta
          * es independiente de los visores del modelo). Sin clave, los visores
@@ -65,6 +69,7 @@ const props = withDefaults(
         engine: null,
         sizePreview: false,
         targetHeight: null,
+        altitude: 0,
         controlsKey: null,
         paused: false,
         zoomControls: true,
@@ -157,6 +162,7 @@ const applySize = (reframe: boolean) => {
     displayedHeight.value = sizeStage.update(
         props.targetHeight,
         sizeReference.value,
+        props.altitude,
     );
 
     if (reframe) {
@@ -194,7 +200,7 @@ const setupSizeStage = async (
  */
 const applySizeDebounced = useDebounceFn(() => applySize(true), 150);
 
-watch(() => props.targetHeight, applySizeDebounced);
+watch([() => props.targetHeight, () => props.altitude], applySizeDebounced);
 watch(sizeReference, () => applySize(true));
 
 onBeforeUnmount(disposeSizeStage);
@@ -504,7 +510,13 @@ const selectAnimation = (index: number) => {
 
             <!-- Zoom -->
             <div
-                v-if="zoomControls && isReady && !isLoading && !hasError && !hideControls"
+                v-if="
+                    zoomControls &&
+                    isReady &&
+                    !isLoading &&
+                    !hasError &&
+                    !hideControls
+                "
                 class="absolute top-4 left-4 flex items-center gap-1 rounded-xl border border-[#DCE7DF] bg-white/95 p-1"
                 :class="overlayClass"
             >
@@ -540,9 +552,18 @@ const selectAnimation = (index: number) => {
 
             <!-- Referencia de tamaño -->
             <div
-                v-if="sizePreview && isReady && !isLoading && !hasError && !hideControls"
+                v-if="
+                    sizePreview &&
+                    isReady &&
+                    !isLoading &&
+                    !hasError &&
+                    !hideControls
+                "
                 class="absolute left-4 flex items-center gap-1 rounded-xl border border-[#DCE7DF] bg-white/95 p-1"
-                :class="[zoomControls ? 'top-[4.25rem]' : 'top-4', overlayClass]"
+                :class="[
+                    zoomControls ? 'top-[4.25rem]' : 'top-4',
+                    overlayClass,
+                ]"
                 role="radiogroup"
                 aria-label="Referencia de tamaño"
             >
@@ -585,7 +606,9 @@ const selectAnimation = (index: number) => {
                 :class="overlayClass"
             >
                 <div
-                    v-if="sizePreview && displayedHeight !== null && !hideControls"
+                    v-if="
+                        sizePreview && displayedHeight !== null && !hideControls
+                    "
                     class="pointer-events-none rounded-full border border-[#C8DCCF] bg-white/95 px-3 py-1 text-[13px] font-semibold text-[#187744]"
                 >
                     {{ formatMeters(displayedHeight) }} de alto
@@ -595,8 +618,16 @@ const selectAnimation = (index: number) => {
                     type="button"
                     class="inline-flex items-center rounded-xl border border-[#DCE7DF] bg-white/95 p-2 text-[#435D4C] transition-colors hover:bg-[#F2F7F4]"
                     :class="{ 'opacity-60 hover:opacity-100': controlsHidden }"
-                    :title="controlsHidden ? 'Mostrar controles' : 'Ocultar controles'"
-                    :aria-label="controlsHidden ? 'Mostrar controles' : 'Ocultar controles'"
+                    :title="
+                        controlsHidden
+                            ? 'Mostrar controles'
+                            : 'Ocultar controles'
+                    "
+                    :aria-label="
+                        controlsHidden
+                            ? 'Mostrar controles'
+                            : 'Ocultar controles'
+                    "
                     :aria-pressed="controlsHidden"
                     @click="controlsHidden = !controlsHidden"
                 >

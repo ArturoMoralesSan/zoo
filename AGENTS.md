@@ -109,6 +109,7 @@ docs/points-app.md        Points for the app: rules, levels, seasons (GET /api/p
 docs/card-points-app.md   Card capture points (data.points on duel wins, incl. season); points done in the app
 docs/purchase-points-app.md  Same data.points on ticket purchases and donations; app side pending
 docs/card-transfer.md     Export/import all cards and species as a .zip (Recursos → Descargas)
+docs/model-altitude-app.md  Model altitude for the app (birds in flight); app side pending
 docs/focal-points-app.md   Focal points for the app (species image_focal, focal_x/y; card thumbnail_focal); app side pending
 ```
 
@@ -242,6 +243,9 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   shrinks textures to 1024 px JPEG q85 (`lib/glb/glbTextures.ts`, `config('glb.textures')`),
   because Viro reads only core glTF JPEG/PNG: no KTX2, WebP or mesh compression. See
   `docs/glb-resizing.md`.
+- **Model altitude:** `cards.model_altitude` (metres from the ground to the model's base, 0 = standing,
+  max `config('glb.max_altitude')`) makes birds look in flight. It never changes the GLB, whose base
+  stays at Y = 0; the app adds it to Y in AR. See `docs/model-altitude-app.md`.
 - **Offline packs** (`CardPack/*`, `GET /api/cards/pack`): `CardPackObserver` encrypts
   each card file (AES-256-GCM, key derived from its path) into `storage/app/public/packs/`
   right after commit. Keys go out in `pack` only where the plain URL already does

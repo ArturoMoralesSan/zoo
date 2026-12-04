@@ -122,7 +122,7 @@ class CardTest extends TestCase
 
         $this->assertSame([
             'id', 'encountered', 'name', 'rarity', 'category_name', 'thumbnail_image',
-            'thumbnail_focal', 'card_image_url', 'stats', 'model_url', 'pack',
+            'thumbnail_focal', 'card_image_url', 'stats', 'model_url', 'model_altitude', 'pack',
         ], array_keys($data));
         $this->assertNull($data['thumbnail_focal']);
 
@@ -138,6 +138,19 @@ class CardTest extends TestCase
             Storage::disk('public')->url('cards/1/jaguar.png'),
             $data['card_image_url']
         );
+    }
+
+    public function test_owned_card_returns_the_model_altitude(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $grounded = $this->createCard();
+        $flying = $this->createCard(['model_altitude' => 1.75]);
+        $this->capture($grounded);
+        $this->capture($flying);
+
+        $this->assertEquals(0, $this->cardFromIndex($grounded)['model_altitude']);
+        $this->assertSame(1.75, $this->cardFromIndex($flying)['model_altitude']);
     }
 
     public function test_owned_card_without_model_file_returns_null_model_url(): void
