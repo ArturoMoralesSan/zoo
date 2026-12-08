@@ -15,6 +15,7 @@ import AdminButton from '@/components/admin/AdminButton.vue';
 import AdminCard from '@/components/admin/AdminCard.vue';
 import CancelButton from '@/components/admin/CancelButton.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
+import PasswordGenerator from '@/components/admin/PasswordGenerator.vue';
 import admin from '@/routes/admin';
 
 interface Role {
@@ -33,6 +34,12 @@ const form = useForm({
     password_confirmation: '',
     role: props.roles[0]?.name ?? '',
 });
+
+const applyGeneratedPassword = (password: string): void => {
+    form.password = password;
+    form.password_confirmation = password;
+    form.clearErrors('password');
+};
 
 const submit = (): void => {
     form.post(admin.users.store().url);
@@ -55,10 +62,7 @@ const submit = (): void => {
             :action-href="admin.users.index().url"
         />
 
-        <form
-            class="flex flex-col gap-5"
-            @submit.prevent="submit"
-        >
+        <form class="flex flex-col gap-5" @submit.prevent="submit">
             <AdminCard
                 title="Información del usuario"
                 description="Ingresa los datos de acceso y asigna el rol correspondiente."
@@ -74,7 +78,7 @@ const submit = (): void => {
 
                         <div class="relative">
                             <UserRound
-                                class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718477]"
+                                class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#718477]"
                             />
 
                             <input
@@ -105,7 +109,7 @@ const submit = (): void => {
 
                         <div class="relative">
                             <Mail
-                                class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718477]"
+                                class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#718477]"
                             />
 
                             <input
@@ -136,7 +140,7 @@ const submit = (): void => {
 
                         <div class="relative">
                             <LockKeyhole
-                                class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718477]"
+                                class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#718477]"
                             />
 
                             <input
@@ -164,17 +168,14 @@ const submit = (): void => {
 
                     <!-- Confirmar contraseña -->
                     <div class="form-field">
-                        <label
-                            for="password_confirmation"
-                            class="form-label"
-                        >
+                        <label for="password_confirmation" class="form-label">
                             Confirmar contraseña
                             <span class="text-red-500">*</span>
                         </label>
 
                         <div class="relative">
                             <LockKeyhole
-                                class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718477]"
+                                class="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#718477]"
                             />
 
                             <input
@@ -187,6 +188,11 @@ const submit = (): void => {
                                 class="form-input pl-11"
                             />
                         </div>
+                    </div>
+
+                    <!-- Generar contraseña -->
+                    <div class="form-field md:col-span-2">
+                        <PasswordGenerator @generate="applyGeneratedPassword" />
                     </div>
 
                     <!-- Rol -->
@@ -219,9 +225,7 @@ const submit = (): void => {
                                 </option>
                             </select>
 
-                            <ChevronDown
-                                class="form-select-icon h-4 w-4"
-                            />
+                            <ChevronDown class="form-select-icon h-4 w-4" />
                         </div>
 
                         <p class="form-help">
@@ -233,10 +237,7 @@ const submit = (): void => {
                             {{ form.errors.role }}
                         </p>
 
-                        <p
-                            v-if="props.roles.length === 0"
-                            class="form-error"
-                        >
+                        <p v-if="props.roles.length === 0" class="form-error">
                             No hay roles disponibles. Crea un rol antes de
                             registrar el usuario.
                         </p>
