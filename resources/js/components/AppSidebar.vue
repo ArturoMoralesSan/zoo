@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 
 import {
+    Award,
     BadgeCheck,
     BriefcaseBusiness,
     CalendarDays,
@@ -80,6 +81,7 @@ const page = usePage();
 const menus = (page.props.menus ?? []) as Menu[];
 
 const icons = {
+    Award,
     BadgeCheck,
     BriefcaseBusiness,
     CalendarDays,

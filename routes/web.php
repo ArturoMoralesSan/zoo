@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\CardRaritySettingController;
 use App\Http\Controllers\Admin\CardTransferController;
 use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DiplomaSettingController;
 use App\Http\Controllers\Admin\DonationController;
 use App\Http\Controllers\Admin\DuelMessageSettingController;
 use App\Http\Controllers\Admin\EventController;
@@ -129,6 +130,13 @@ Route::middleware(['auth', 'verified', 'panel'])
                 'update' => 'permission:levels.edit',
                 'destroy' => 'permission:levels.delete',
             ]);
+
+        // Diploma de reconocimiento (configuración única)
+        Route::middleware('permission:diplomas.edit')->group(function () {
+            Route::get('diploma', [DiplomaSettingController::class, 'edit'])->name('diploma.edit');
+            Route::put('diploma', [DiplomaSettingController::class, 'update'])->name('diploma.update');
+            Route::get('diploma/preview', [DiplomaSettingController::class, 'preview'])->name('diploma.preview');
+        });
 
         Route::resource('species-categories', SpeciesCategoryController::class)
             ->except(['show'])
