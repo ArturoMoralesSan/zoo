@@ -1,24 +1,19 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
-import {
-    ArrowLeft,
-    KeyRound,
-    LockKeyhole,
-    Save,
-    ShieldCheck,
-} from 'lucide-vue-next';
+import { KeyRound, LockKeyhole, Save, ShieldCheck } from 'lucide-vue-next';
 
+import { ref } from 'vue';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import AdminButton from '@/components/admin/AdminButton.vue';
+import AdminCard from '@/components/admin/AdminCard.vue';
+import PageHeader from '@/components/admin/PageHeader.vue';
+import PasswordGenerator from '@/components/admin/PasswordGenerator.vue';
 import InputError from '@/components/InputError.vue';
 import type { Props as ManagePasskeysProps } from '@/components/ManagePasskeys.vue';
 import ManagePasskeys from '@/components/ManagePasskeys.vue';
 import type { Props as ManageTwoFactorProps } from '@/components/ManageTwoFactor.vue';
 import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
-
-import AdminButton from '@/components/admin/AdminButton.vue';
-import AdminCard from '@/components/admin/AdminCard.vue';
-import PageHeader from '@/components/admin/PageHeader.vue';
 
 import { edit } from '@/routes/security';
 
@@ -28,6 +23,23 @@ type Props = {
     ManageTwoFactorProps;
 
 const props = defineProps<Props>();
+
+// El formulario lee los campos al enviarse; estos valores solo permiten
+// llenarlos con la contraseña generada.
+const newPassword = ref('');
+const newPasswordConfirmation = ref('');
+
+const applyGeneratedPassword = (password: string): void => {
+    newPassword.value = password;
+    newPasswordConfirmation.value = password;
+};
+
+// El Form vacía los campos al terminar (éxito o error); sin esto, v-model
+// volvería a escribir la contraseña anterior en el siguiente render.
+const clearPasswords = (): void => {
+    newPassword.value = '';
+    newPasswordConfirmation.value = '';
+};
 
 defineOptions({
     layout: {
@@ -66,6 +78,7 @@ defineOptions({
                 'current_password',
             ]"
             class="flex flex-col gap-5"
+            @finish="clearPasswords"
             v-slot="{ errors, processing }"
         >
             <AdminCard
@@ -93,11 +106,9 @@ defineOptions({
                             class="form-error"
                         />
 
-                        <p
-                            v-if="!errors.current_password"
-                            class="form-help"
-                        >
-                            Confirma tu identidad antes de cambiar la contraseña.
+                        <p v-if="!errors.current_password" class="form-help">
+                            Confirma tu identidad antes de cambiar la
+                            contraseña.
                         </p>
                     </div>
 
@@ -109,6 +120,7 @@ defineOptions({
 
                         <PasswordInput
                             id="password"
+                            v-model="newPassword"
                             name="password"
                             class="form-input"
                             autocomplete="new-password"
@@ -128,16 +140,14 @@ defineOptions({
                     </div>
 
                     <div class="form-field form-field-full">
-                        <label
-                            for="password_confirmation"
-                            class="form-label"
-                        >
+                        <label for="password_confirmation" class="form-label">
                             Confirmar contraseña
                             <span class="form-required">*</span>
                         </label>
 
                         <PasswordInput
                             id="password_confirmation"
+                            v-model="newPasswordConfirmation"
                             name="password_confirmation"
                             class="form-input"
                             autocomplete="new-password"
@@ -158,17 +168,18 @@ defineOptions({
                             verificar que coincida.
                         </p>
                     </div>
+
+                    <div class="form-field form-field-full">
+                        <PasswordGenerator @generate="applyGeneratedPassword" />
+                    </div>
                 </div>
 
                 <div class="form-info mt-5">
-                    <ShieldCheck
-                        class="form-info-icon"
-                        :size="20"
-                    />
+                    <ShieldCheck class="form-info-icon" :size="20" />
 
                     <p class="form-info-text">
-                        Mantén tu contraseña privada y no la compartas con
-                        otras personas.
+                        Mantén tu contraseña privada y no la compartas con otras
+                        personas.
                     </p>
                 </div>
 
