@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "barryvdh/laravel-dompdf": "*",
         "dedoc/scramble": "*",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel-lang/common": "*",

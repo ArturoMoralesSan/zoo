@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CardController;
 use App\Http\Controllers\Api\CreditController;
+use App\Http\Controllers\Api\DiplomaController;
 use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\Api\DuelController;
 use App\Http\Controllers\Api\ExploreController;
@@ -191,6 +192,27 @@ Route::middleware('auth:sanctum')->group(function () {
         'show',
     ])->middleware('throttle:60,1')
         ->name('api.points.season');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Diploma
+    |--------------------------------------------------------------------------
+    |
+    | Diploma en PDF para quien alcanza el nivel o el total donado configurados.
+    |
+    */
+
+    Route::get('/diploma', [
+        DiplomaController::class,
+        'show',
+    ])->middleware('throttle:60,1')
+        ->name('api.diploma.show');
+
+    Route::get('/diploma/download', [
+        DiplomaController::class,
+        'download',
+    ])->middleware('throttle:10,1')
+        ->name('api.diploma.download');
 
     /*
     |--------------------------------------------------------------------------

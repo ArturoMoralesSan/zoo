@@ -156,6 +156,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'reward-redemptions.view',
             'reward-redemptions.create',
 
+            // Diploma de reconocimiento (configuración; no se da a staff)
+            'diplomas.edit',
+
             // Donaciones
             'donations.view',
             'donations.create',

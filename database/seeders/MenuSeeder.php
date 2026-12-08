@@ -246,6 +246,15 @@ class MenuSeeder extends Seeder
             'reward-redemptions.view'
         );
 
+        $this->link(
+            $gamification,
+            'Diploma',
+            'Award',
+            7,
+            'admin.diploma.edit',
+            'diplomas.edit'
+        );
+
         /*
         |--------------------------------------------------------------------------
         | Eventos
