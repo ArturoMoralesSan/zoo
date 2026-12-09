@@ -92,7 +92,7 @@ app/Http/Controllers/Admin/      Inertia controllers, one per resource
 app/Http/Controllers/Api/        JSON controllers for the mobile app
 app/Http/Requests/{Admin,Api}/   Form requests (Admin/<Resource>/{Store,Update}…Request)
 app/Http/Resources/              API resources (CardResource, Duel/*, Credits/*)
-app/Services/                    CardDuelService, PointService, Ai/GeminiClient, Points/*, GlbInspector, CardImageOptimizer, ImageEncoding/*, Licensing/*, CardPack/*, CardTransfer/*
+app/Services/                    CardDuelService, PointService, Ai/GeminiClient, Points/*, GlbInspector, CardImageOptimizer, ImageEncoding/*, Licensing/*, CardPack/*, CardTransfer/*, Diplomas/*
 app/Concerns/                    Validation rule traits shared by form requests
 app/Enums/ app/Rules/ app/Observers/ app/Policies/ app/Exceptions/
 config/glb.php config/licensing.php config/images.php config/cards.php config/points.php   Project-specific settings
@@ -100,7 +100,7 @@ database/seeders/                Roles and permissions, menu, catalogs
 resources/js/pages/admin/<resource>/{Index,Create,Edit,Show}.vue
 resources/js/components/admin/   Shared admin UI; admin/cards/ for the card editor
 resources/js/components/ui/      shadcn-style primitives
-resources/js/lib/                Card, GLB, credits and quiz logic (pure TS, tested)
+resources/js/lib/                Card, GLB, credits, quiz and password-generator logic (pure TS, tested)
 resources/js/composables/  resources/js/types/  resources/css/
 tests/Feature/{Admin,Api,Auth,Licensing,Settings}  tests/Unit  tests/js  tests/Fixtures
 docs/api-credits.md  docs/glb-resizing.md  docs/image-optimization.md   Read only when working on those features
@@ -108,6 +108,7 @@ docs/offline-packs-{backend,app}.md   Offline card packs: server done, mobile ap
 docs/points-app.md        Points for the app: rules, levels, seasons (GET /api/points/season), icon/color catalog
 docs/card-points-app.md   Card capture points (data.points on duel wins, incl. season); points done in the app
 docs/purchase-points-app.md  Same data.points on ticket purchases and donations; app side pending
+docs/diploma-app.md       Diploma PDF (gold level or donated total); app side done
 docs/card-transfer.md     Export/import all cards and species as a .zip (Recursos → Descargas)
 docs/model-altitude-app.md  Model altitude for the app (birds in flight); app side pending
 docs/focal-points-app.md   Focal points for the app (species image_focal, focal_x/y; card thumbnail_focal); app side pending
@@ -354,6 +355,12 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `PointService::visibleSeason()` is the only place that decides this. `PointModeSeeder` holds six
   example seasons (all inactive, created only if missing by name). Seasons also carry
   `icon`/`color` keys from the shared catalog (`PointSeasonStyles`); null or unknown = app default.
+- **Diploma:** a visitor downloads a PDF diploma (`GET /api/diploma`, `/api/diploma/download`) when
+  they meet **either** condition of `DiplomaSetting::current()`: at least `level_id` (default Oro) or
+  completed donations totalling `min_donation_amount` (default 1000 MXN); null = that condition
+  doesn't count. `Services/Diplomas/DiplomaEligibility` is the only place that decides it;
+  `DiplomaPdf` renders `views/pdf/diploma.blade.php` with dompdf on every download (nothing stored).
+  Panel: Gamificación → Diploma (`diplomas.edit`, not staff). See `docs/diploma-app.md`.
 
 **Logic duplicated across PHP and TS. Change both sides:**
 
