@@ -30,6 +30,8 @@ class EventResource extends JsonResource
             'image' => $this->image ? url(Storage::url($this->image)) : null,
             'capacity' => $this->capacity,
             'is_featured' => $this->is_featured,
+            /** Ya terminó (Event::hasEnded()); la lista completa los pone al final. */
+            'is_past' => $this->hasEnded(),
             'zone' => $this->zone
                 ? [
                     'id' => $this->zone->id,

@@ -311,8 +311,10 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   permissions use only the API: `Fortify::authenticateUsing` rejects them and the `panel` middleware
   (`EnsurePanelAccess`) logs them out of `admin/*` and settings. In tests, a panel user with no
   permissions is `User::factory()->staff()`.
-  **Password recovery** is web only and shared by staff and visitors (the app opens `/forgot-password`
-  in the browser); Fortify's `resetPasswords()` is off. `Services/Account/PasswordResetCodes` mails a
+  **Password recovery** happens on the web for staff and visitors; Fortify's `resetPasswords()` is
+  off. The app calls public `POST /api/password/forgot` (`Api/PasswordResetController`), opens the
+  returned `data.reset_url`, and the done page's "Volver a la app" button links to
+  `config('app.mobile_password_reset_url')` (`zooapp://login?passwordReset=1`). `Services/Account/PasswordResetCodes` mails a
   6-digit code (hashed in `password_reset_codes`, 15 min, 5 attempts, 1/min and 5/h per email), never
   reveals whether an email exists, applies the visitor or panel password rule
   (`PasswordValidationRules::newPasswordRulesFor`), and on success revokes Sanctum tokens and panel
@@ -366,6 +368,9 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `PointService::visibleSeason()` is the only place that decides this. `PointModeSeeder` holds six
   example seasons (all inactive, created only if missing by name). Seasons also carry
   `icon`/`color` keys from the shared catalog (`PointSeasonStyles`); null or unknown = app default.
+- **Events (API):** `GET /api/explore` lists featured events that haven't ended; `GET /api/events`
+  lists every active event, upcoming first, then past ones (newest first) with `is_past`. "Ended" is
+  defined only in `Event::scopeNotEnded/scopeEnded/hasEnded` (no `end_at` = ends with its start day).
 - **Diploma:** a visitor downloads a PDF diploma (`GET /api/diploma`, `/api/diploma/download`) when
   they meet **either** condition of `DiplomaSetting::current()`: at least `level_id` (default Oro) or
   completed donations totalling `min_donation_amount` (default 1000 MXN); null = that condition
