@@ -212,6 +212,31 @@ class SecurityHardeningTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_visitors_with_a_direct_permission_still_cannot_use_the_panel(): void
+    {
+        $visitor = User::factory()->create();
+        $visitor->assignRole(Role::findOrCreate('visitor'));
+        $visitor->givePermissionTo(Permission::findOrCreate('cards.view'));
+
+        $this->post(route('login.store'), ['email' => $visitor->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_accounts_without_a_role_or_permissions_cannot_use_the_panel(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->actingAs($user)
+            ->get(route('admin.dashboard'))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
     public function test_staff_can_still_log_into_the_panel(): void
     {
         $staff = User::factory()->create();
@@ -245,7 +270,7 @@ class SecurityHardeningTest extends TestCase
             'sort_order' => 0,
         ]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->staff()->create())
             ->delete(route('admin.species.images.destroy', [$species, $image]))
             ->assertForbidden();
 

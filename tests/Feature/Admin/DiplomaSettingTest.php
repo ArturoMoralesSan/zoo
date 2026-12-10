@@ -5,6 +5,8 @@ namespace Tests\Feature\Admin;
 use App\Models\DiplomaSetting;
 use App\Models\Level;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -97,5 +99,102 @@ class DiplomaSettingTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
 
         $this->assertStringStartsWith('%PDF-', (string) $response->getContent());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(array $overrides = []): array
+    {
+        return [
+            '_method' => 'put',
+            'is_enabled' => true,
+            'level_id' => $this->gold->id,
+            'min_donation_amount' => 1000,
+            ...$overrides,
+        ];
+    }
+
+    public function test_uploads_replaces_and_removes_the_letterhead(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload([
+                'letterhead' => UploadedFile::fake()->image('membrete.png', 2400, 300),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $first = DiplomaSetting::current()->letterhead_path;
+        $this->assertNotNull($first);
+        $this->assertStringStartsWith('diplomas/', $first);
+        $this->assertStringEndsWith('.png', $first);
+        Storage::disk('public')->assertExists($first);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.diploma.edit'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('setting.letterhead_url', Storage::disk('public')->url($first)));
+
+        $pdf = (string) $this->actingAs($this->admin)
+            ->get(route('admin.diploma.preview'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->getContent();
+
+        // El membrete entra en la franja: el diploma sigue en una sola hoja.
+        $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', $pdf));
+        $this->assertStringContainsString('/Subtype /Image', $pdf);
+
+        // Guardar sin archivo conserva el membrete.
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload(['signer_name' => 'Ana']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame($first, DiplomaSetting::current()->letterhead_path);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload([
+                'letterhead' => UploadedFile::fake()->image('otro.jpg', 1600, 200),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $second = DiplomaSetting::current()->letterhead_path;
+        $this->assertNotSame($first, $second);
+        $this->assertStringEndsWith('.jpg', (string) $second);
+        Storage::disk('public')->assertMissing($first);
+        Storage::disk('public')->assertExists((string) $second);
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload(['remove_letterhead' => true]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull(DiplomaSetting::current()->letterhead_path);
+        Storage::disk('public')->assertMissing((string) $second);
+    }
+
+    public function test_letterhead_must_be_a_wide_enough_png_or_jpg(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload([
+                'letterhead' => UploadedFile::fake()->image('chico.png', 600, 100),
+            ]))
+            ->assertSessionHasErrors('letterhead');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload([
+                'letterhead' => UploadedFile::fake()->image('membrete.webp', 2400, 300),
+            ]))
+            ->assertSessionHasErrors('letterhead');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.diploma.update'), $this->payload([
+                'letterhead' => UploadedFile::fake()->create('membrete.png', 10, 'text/html'),
+            ]))
+            ->assertSessionHasErrors('letterhead');
+
+        $this->assertNull(DiplomaSetting::current()->letterhead_path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 }

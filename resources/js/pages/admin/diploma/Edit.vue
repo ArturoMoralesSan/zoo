@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
-import { Award, Eye, Info, PenLine, Save, ShieldCheck } from 'lucide-vue-next';
+import {
+    Award,
+    Eye,
+    FileImage,
+    Image as ImageIcon,
+    Info,
+    PenLine,
+    Save,
+    ShieldCheck,
+    Trash2,
+} from 'lucide-vue-next';
+import { computed, onBeforeUnmount, ref } from 'vue';
 
 import ActiveSwitch from '@/components/admin/ActiveSwitch.vue';
 import AdminButton from '@/components/admin/AdminButton.vue';
@@ -20,6 +31,7 @@ interface DiplomaSetting {
     min_donation_amount: number | null;
     signer_name: string | null;
     signer_title: string | null;
+    letterhead_url: string | null;
 }
 
 const props = defineProps<{
@@ -35,15 +47,74 @@ const form = useForm({
         number | null | '',
     signer_name: props.setting.signer_name ?? '',
     signer_title: props.setting.signer_title ?? '',
+    letterhead: null as File | null,
+    remove_letterhead: false,
 });
 
+const letterheadInput = ref<HTMLInputElement | null>(null);
+const letterheadObjectUrl = ref<string | null>(null);
+
+// Lo que se verá al guardar: el archivo nuevo, el guardado o ninguno.
+const letterheadPreview = computed(() => {
+    if (letterheadObjectUrl.value) {
+        return letterheadObjectUrl.value;
+    }
+
+    return form.remove_letterhead ? null : props.setting.letterhead_url;
+});
+
+const releaseObjectUrl = () => {
+    if (letterheadObjectUrl.value) {
+        URL.revokeObjectURL(letterheadObjectUrl.value);
+        letterheadObjectUrl.value = null;
+    }
+};
+
+const handleLetterheadChange = (event: Event) => {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    releaseObjectUrl();
+    form.letterhead = file;
+    form.remove_letterhead = false;
+
+    if (file) {
+        letterheadObjectUrl.value = URL.createObjectURL(file);
+    }
+};
+
+const removeLetterhead = () => {
+    releaseObjectUrl();
+    form.letterhead = null;
+    form.remove_letterhead = props.setting.letterhead_url !== null;
+
+    if (letterheadInput.value) {
+        letterheadInput.value.value = '';
+    }
+};
+
+onBeforeUnmount(releaseObjectUrl);
+
 const submit = () => {
+    // POST con _method: PUT, porque PHP no lee archivos en un PUT multipart.
     form.transform((data) => ({
         ...data,
+        _method: 'put',
         level_id: data.level_id === '' ? null : Number(data.level_id),
         min_donation_amount:
             data.min_donation_amount === '' ? null : data.min_donation_amount,
-    })).put(admin.diploma.update().url, { preserveScroll: true });
+    })).post(admin.diploma.update().url, {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => {
+            releaseObjectUrl();
+            form.letterhead = null;
+            form.remove_letterhead = false;
+
+            if (letterheadInput.value) {
+                letterheadInput.value.value = '';
+            }
+        },
+    });
 };
 
 defineOptions({
@@ -180,6 +251,85 @@ defineOptions({
                             solo cuentan las registradas en el panel.
                         </p>
                     </div>
+                </div>
+            </AdminCard>
+
+            <AdminCard
+                title="Membrete"
+                description="Opcional. Reemplaza la franja verde con el logo en la parte superior del diploma."
+                :icon="ImageIcon"
+            >
+                <div class="space-y-4">
+                    <div class="form-field">
+                        <label for="letterhead" class="form-label">
+                            Imagen del membrete
+                        </label>
+
+                        <div class="form-upload">
+                            <div class="form-upload-icon">
+                                <FileImage :size="22" />
+                            </div>
+
+                            <p class="form-upload-title">
+                                {{
+                                    form.letterhead?.name ??
+                                    'Selecciona una imagen'
+                                }}
+                            </p>
+
+                            <p class="form-upload-description">
+                                PNG o JPG, mínimo 1200 px de ancho, máximo 4 MB.
+                                Se ajusta sin deformarse a una franja de 8:1
+                                (por ejemplo 2400 × 300 px); usa fondo blanco o
+                                transparente.
+                            </p>
+
+                            <input
+                                id="letterhead"
+                                ref="letterheadInput"
+                                type="file"
+                                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                                class="form-upload-input"
+                                @change="handleLetterheadChange"
+                            />
+                        </div>
+
+                        <p v-if="form.errors.letterhead" class="form-error">
+                            {{ form.errors.letterhead }}
+                        </p>
+                    </div>
+
+                    <div v-if="letterheadPreview" class="form-preview">
+                        <img
+                            :src="letterheadPreview"
+                            alt="Membrete del diploma"
+                            class="form-preview-image object-contain"
+                        />
+
+                        <div class="form-preview-footer">
+                            <p class="form-preview-name">
+                                {{
+                                    form.letterhead
+                                        ? 'Nuevo membrete (se aplica al guardar)'
+                                        : 'Membrete actual'
+                                }}
+                            </p>
+
+                            <button
+                                type="button"
+                                class="form-remove-button"
+                                @click="removeLetterhead"
+                            >
+                                <Trash2 :size="16" />
+                                Quitar
+                            </button>
+                        </div>
+                    </div>
+
+                    <p v-else-if="form.remove_letterhead" class="form-help">
+                        El membrete se quitará al guardar; el diploma volverá a
+                        la franja verde con el logo.
+                    </p>
                 </div>
             </AdminCard>
 

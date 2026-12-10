@@ -71,7 +71,7 @@ class PointModeTest extends TestCase
 
     public function test_user_without_permission_is_forbidden(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->staff()->create();
         $mode = $this->mode('Temporada alta');
 
         $this->actingAs($user)->get(route('admin.point-modes.index'))->assertForbidden();

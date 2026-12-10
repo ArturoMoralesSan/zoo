@@ -5,6 +5,7 @@ namespace App\Services\Diplomas;
 use App\Models\DiplomaSetting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Genera el PDF del diploma (vista resources/views/pdf/diploma.blade.php).
@@ -12,6 +13,11 @@ use Carbon\CarbonInterface;
 final class DiplomaPdf
 {
     public const FILENAME = 'diploma-zoologico.pdf';
+
+    /** Espacio del membrete en pt: el ancho interior del marco y el alto de la franja (ver la vista). */
+    private const LETTERHEAD_WIDTH = 722;
+
+    private const LETTERHEAD_HEIGHT = 92;
 
     /**
      * @param  list<string>  $reasons  Condiciones cumplidas (DiplomaEligibility::REASON_*).
@@ -32,6 +38,7 @@ final class DiplomaPdf
             'signerName' => $setting->signer_name,
             'signerTitle' => $setting->signer_title,
             'logo' => $this->logo(),
+            'letterhead' => $this->letterhead($setting),
         ])
             ->setPaper('letter', 'landscape')
             // Solo los glifos usados: sin esto la fuente completa pesa casi 1 MB.
@@ -57,6 +64,37 @@ final class DiplomaPdf
             $donation !== null => $donation,
             default => 'por su compromiso con la conservación de la fauna',
         };
+    }
+
+    /**
+     * Membrete como data URI, con el tamaño en pt que cabe en la franja superior
+     * sin deformarse (dompdf no respeta bien max-width/max-height).
+     *
+     * @return array{src: string, width: float, height: float}|null
+     */
+    private function letterhead(DiplomaSetting $setting): ?array
+    {
+        $disk = Storage::disk('public');
+        $path = $setting->letterhead_path;
+
+        if (! $path || ! $disk->exists($path)) {
+            return null;
+        }
+
+        $bytes = (string) $disk->get($path);
+        $size = @getimagesizefromstring($bytes);
+
+        if (! $size || ! in_array($size['mime'], ['image/png', 'image/jpeg'], true) || $size[0] < 1 || $size[1] < 1) {
+            return null;
+        }
+
+        $scale = min(self::LETTERHEAD_WIDTH / $size[0], self::LETTERHEAD_HEIGHT / $size[1]);
+
+        return [
+            'src' => 'data:'.$size['mime'].';base64,'.base64_encode($bytes),
+            'width' => round($size[0] * $scale, 2),
+            'height' => round($size[1] * $scale, 2),
+        ];
     }
 
     /**

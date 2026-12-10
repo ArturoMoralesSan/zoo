@@ -306,9 +306,11 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   GD (`IMAGE_ENCODER`). `generated_image` is 2× (1144×2032), not the 3× download. Older
   images are converted from Recursos → Optimización or with `cards:images:optimize`, which
   **deletes each original**. See `docs/image-optimization.md`.
-- **Security** (report of 2026-11-26): app users (only role `visitor`) never enter the panel:
-  `Fortify::authenticateUsing` rejects them and the `panel` middleware (`EnsurePanelAccess`) logs
-  them out of `admin/*` and settings. There is no web sign-up; the app registers through
+- **Security** (report of 2026-11-26): only staff enter the panel (`User::canUsePanel()`: a role
+  other than `visitor`, or no role but direct permissions). Visitors and accounts with no role or
+  permissions use only the API: `Fortify::authenticateUsing` rejects them and the `panel` middleware
+  (`EnsurePanelAccess`) logs them out of `admin/*` and settings. In tests, a panel user with no
+  permissions is `User::factory()->staff()`. There is no web sign-up; the app registers through
   `/api/register` (`Password::defaults()`). Only a SuperAdmin can grant that role, edit its
   accounts or edit the role. `/api/login`, `/register`, ticket orders and donations are throttled,
   so set `TRUSTED_PROXIES` (`config/trustedproxy.php`) behind a proxy. API tokens expire after
@@ -360,6 +362,8 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   completed donations totalling `min_donation_amount` (default 1000 MXN); null = that condition
   doesn't count. `Services/Diplomas/DiplomaEligibility` is the only place that decides it;
   `DiplomaPdf` renders `views/pdf/diploma.blade.php` with dompdf on every download (nothing stored).
+  An optional letterhead (`letterhead_path`, PNG/JPG ≥ 1200 px wide on the public disk `diplomas/`)
+  replaces the green band and is scaled in PHP to fit 722 × 92 pt.
   Panel: Gamificación → Diploma (`diplomas.edit`, not staff). See `docs/diploma-app.md`.
 
 **Logic duplicated across PHP and TS. Change both sides:**
