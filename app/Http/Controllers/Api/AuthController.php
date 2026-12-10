@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Concerns\PasswordValidationRules;
 use App\Http\Controllers\Controller;
 use App\Models\Level;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    use PasswordValidationRules;
+
     /**
      * Registrar un nuevo visitante.
      */
@@ -151,17 +153,5 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Sesión cerrada correctamente.',
         ]);
-    }
-
-    /**
-     * Las cuentas de la app usan su propia regla (mínimo 8, como valida la app):
-     * Password::defaults() es la del panel, que en producción exige 12 y símbolos.
-     * La consulta de filtraciones solo en producción, para no salir a la red en tests.
-     */
-    private static function visitorPasswordRule(): Password
-    {
-        $rule = Password::min(8)->letters()->numbers();
-
-        return app()->isProduction() ? $rule->uncompromised() : $rule;
     }
 }

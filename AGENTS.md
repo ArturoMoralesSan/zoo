@@ -310,7 +310,16 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   other than `visitor`, or no role but direct permissions). Visitors and accounts with no role or
   permissions use only the API: `Fortify::authenticateUsing` rejects them and the `panel` middleware
   (`EnsurePanelAccess`) logs them out of `admin/*` and settings. In tests, a panel user with no
-  permissions is `User::factory()->staff()`. There is no web sign-up; the app registers through
+  permissions is `User::factory()->staff()`.
+  **Password recovery** is web only and shared by staff and visitors (the app opens `/forgot-password`
+  in the browser); Fortify's `resetPasswords()` is off. `Services/Account/PasswordResetCodes` mails a
+  6-digit code (hashed in `password_reset_codes`, 15 min, 5 attempts, 1/min and 5/h per email), never
+  reveals whether an email exists, applies the visitor or panel password rule
+  (`PasswordValidationRules::newPasswordRulesFor`), and on success revokes Sanctum tokens and panel
+  sessions. The done page (`auth/PasswordResetDone`) points to the panel or the app by account type.
+  **Emails** extend `resources/views/emails/layout.blade.php` (table layout, inline styles, 600 px
+  that shrinks under 620 px; header `public/images/email-header.jpg`, a 33 KB crop of
+  `login-background.png`, and `zooapp-logo.png`, both embedded as `cid:`). There is no web sign-up; the app registers through
   `/api/register` (`Password::defaults()`). Only a SuperAdmin can grant that role, edit its
   accounts or edit the role. `/api/login`, `/register`, ticket orders and donations are throttled,
   so set `TRUSTED_PROXIES` (`config/trustedproxy.php`) behind a proxy. API tokens expire after
