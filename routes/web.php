@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\TicketOrderController;
 use App\Http\Controllers\Admin\TicketTypeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ZooZoneController;
+use App\Http\Controllers\Auth\PasswordResetCodeController;
 use App\Http\Controllers\MapController;
 use App\Services\CardImageOptimizer;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,19 @@ Route::view('/eliminar-cuenta', 'account-deletion')
 Route::post('/eliminar-cuenta', [PublicAccountDeletionRequestController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('account-deletion.store');
+
+// Recuperar contraseña con código de 6 dígitos (personal y app). Reemplaza el de Fortify.
+Route::middleware('guest:web')->group(function () {
+    Route::get('/forgot-password', [PasswordResetCodeController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetCodeController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+    Route::get('/reset-password', [PasswordResetCodeController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetCodeController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('password.update');
+    Route::get('/reset-password/done', [PasswordResetCodeController::class, 'done'])->name('password.done');
+});
 /*
 |--------------------------------------------------------------------------
 | Admin

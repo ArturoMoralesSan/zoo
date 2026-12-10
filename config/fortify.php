@@ -162,7 +162,8 @@ return [
 
     'features' => [
         // Sin registro web: el panel es solo para personal; la app se registra por /api/register.
-        Features::resetPasswords(),
+        // Sin resetPasswords(): la recuperación usa un código de 6 dígitos por correo
+        // (Auth/PasswordResetCodeController), que sirve igual al personal y a la app.
         Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,

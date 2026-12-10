@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DonationController;
 use App\Http\Controllers\Api\DuelController;
 use App\Http\Controllers\Api\ExploreController;
 use App\Http\Controllers\Api\MapController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentStatusController;
 use App\Http\Controllers\Api\PointSeasonController;
 use App\Http\Controllers\Api\ProfileController;
@@ -25,6 +26,12 @@ Route::post('/login', [
     AuthController::class,
     'login',
 ])->middleware('throttle:6,1');
+
+// Pública: quien olvidó su contraseña no tiene token. El cambio se hace en la web.
+Route::post('/password/forgot', [
+    PasswordResetController::class,
+    'forgot',
+])->middleware('throttle:5,1')->name('api.password.forgot');
 
 /*
 |--------------------------------------------------------------------------

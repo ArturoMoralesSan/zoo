@@ -136,6 +136,13 @@ return [
     'zoodeck_dev' => (bool) env('APP_ZOODECK_DEV', false),
 
     /*
+    | Enlace que abre la app móvil en su login tras restablecer la contraseña
+    | (botón "Volver a la app"). Usa el esquema de la app (app.json, "scheme").
+    */
+
+    'mobile_password_reset_url' => env('APP_MOBILE_PASSWORD_RESET_URL', 'zooapp://login?passwordReset=1'),
+
+    /*
     |--------------------------------------------------------------------------
     | Validaciones de visita de ZooDeck
     |--------------------------------------------------------------------------
