@@ -42,7 +42,7 @@ class EventsTest extends TestCase
         $this->getJson(route('api.events.index'))->assertUnauthorized();
     }
 
-    public function test_lists_active_events_that_have_not_ended(): void
+    public function test_lists_upcoming_events_then_past_ones(): void
     {
         $this->event('Después', ['start_at' => now()->addDays(5)]);
         $this->event('Destacado', ['start_at' => now()->addDay(), 'is_featured' => true]);
@@ -50,10 +50,12 @@ class EventsTest extends TestCase
         $this->event('Hoy sin fin', ['start_at' => now()->subHours(3)]);
         $this->event('Terminado', ['start_at' => now()->subDays(2), 'end_at' => now()->subDay()]);
         $this->event('Ayer sin fin', ['start_at' => now()->subDay()]);
+        $this->event('Mes pasado', ['start_at' => now()->subMonth(), 'end_at' => now()->subMonth()->addHours(2)]);
         $this->event('Inactivo', ['is_active' => false]);
 
         Sanctum::actingAs(User::factory()->create());
 
+        // Primero los que no terminan (del más próximo), luego los pasados (del más reciente).
         $this->getJson(route('api.events.index'))
             ->assertOk()
             ->assertJsonPath('success', true)
@@ -62,10 +64,14 @@ class EventsTest extends TestCase
                 'Hoy sin fin',
                 'Destacado',
                 'Después',
+                'Ayer sin fin',
+                'Terminado',
+                'Mes pasado',
             ])
+            ->assertJsonPath('data.events.*.is_past', [false, false, false, false, true, true, true])
             ->assertJsonStructure(['data' => ['events' => [[
                 'id', 'name', 'slug', 'description', 'type', 'start_at', 'end_at',
-                'image', 'capacity', 'zone',
+                'image', 'capacity', 'is_featured', 'is_past', 'zone',
             ]]]]);
     }
 
@@ -108,6 +114,33 @@ class EventsTest extends TestCase
             ->assertJsonCount(1, 'data.featured_events')
             ->assertJsonPath('data.featured_events.0.name', 'Destacado')
             ->assertJsonPath('data.featured_events.0.zone', null)
-            ->assertJsonPath('data.featured_events.0.end_at', null);
+            ->assertJsonPath('data.featured_events.0.end_at', null)
+            ->assertJsonPath('data.featured_events.0.is_past', false);
+    }
+
+    public function test_explore_hides_featured_events_that_ended(): void
+    {
+        $this->event('Próximo', ['is_featured' => true, 'start_at' => now()->addDays(2)]);
+        $this->event('Hoy sin fin', ['is_featured' => true, 'start_at' => now()->subHours(2)]);
+        $this->event('En curso', ['is_featured' => true, 'start_at' => now()->subDay(), 'end_at' => now()->addHour()]);
+        $this->event('Terminado', ['is_featured' => true, 'start_at' => now()->subDays(3), 'end_at' => now()->subMinute()]);
+        $this->event('Ayer sin fin', ['is_featured' => true, 'start_at' => now()->subDay()]);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/explore')
+            ->assertOk()
+            ->assertJsonPath('data.featured_events.*.name', ['En curso', 'Hoy sin fin', 'Próximo']);
+    }
+
+    public function test_a_past_event_can_still_be_opened(): void
+    {
+        $event = $this->event('Terminado', ['start_at' => now()->subDays(3), 'end_at' => now()->subDay()]);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson(route('api.events.show', $event))
+            ->assertOk()
+            ->assertJsonPath('data.is_past', true);
     }
 }
