@@ -26,6 +26,8 @@
         .layout { width: 100%; height: 542pt; border-collapse: collapse; }
         .layout td { padding: 0; text-align: center; }
         .band { height: 92pt; background: #187744; vertical-align: middle; }
+        /* Con membrete la franja queda blanca; el membrete ocupa hasta 722 × 92 pt (DiplomaPdf). */
+        .band-letterhead { background: #ffffff; }
         .logo { height: 64pt; }
         /* 542 − 92 (franja) − 70 (pie). */
         .body { height: 380pt; vertical-align: middle; }
@@ -74,8 +76,10 @@
         <div class="inner">
             <table class="layout">
                 <tr>
-                    <td class="band">
-                        @if ($logo)
+                    <td class="band{{ $letterhead ? ' band-letterhead' : '' }}">
+                        @if ($letterhead)
+                            <img src="{{ $letterhead['src'] }}" alt="" style="width: {{ $letterhead['width'] }}pt; height: {{ $letterhead['height'] }}pt;">
+                        @elseif ($logo)
                             <img class="logo" src="{{ $logo }}" alt="">
                         @endif
                     </td>

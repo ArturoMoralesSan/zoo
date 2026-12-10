@@ -28,7 +28,7 @@ class DashboardTest extends TestCase
 
     public function test_users_without_permission_are_forbidden(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->staff()->create())
             ->get(route('admin.dashboard'))
             ->assertForbidden();
     }

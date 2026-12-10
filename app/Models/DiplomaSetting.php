@@ -31,6 +31,7 @@ class DiplomaSetting extends Model
         'min_donation_amount',
         'signer_name',
         'signer_title',
+        'letterhead_path',
     ];
 
     protected function casts(): array

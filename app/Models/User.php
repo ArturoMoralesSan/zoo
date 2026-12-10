@@ -133,6 +133,21 @@ class User extends Authenticatable implements PasskeyUser
         return $this->getRoleNames()->contains(fn (string $role) => $role !== 'visitor');
     }
 
+    /**
+     * Solo el personal entra al panel: hace falta algún rol que no sea visitor o,
+     * sin roles, algún permiso asignado directamente. Los visitantes y las cuentas
+     * sin rol ni permisos usan solo la API.
+     */
+    public function canUsePanel(): bool
+    {
+        if ($this->hasPanelRole()) {
+            return true;
+        }
+
+        return $this->getRoleNames()->isEmpty()
+            && $this->getDirectPermissions()->isNotEmpty();
+    }
+
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);

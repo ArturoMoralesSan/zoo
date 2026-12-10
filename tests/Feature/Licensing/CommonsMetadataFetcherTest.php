@@ -196,7 +196,7 @@ class CommonsMetadataFetcherTest extends TestCase
             ])),
         ]);
 
-        $user = User::factory()->create();
+        $user = User::factory()->staff()->create();
 
         $this->actingAs($user)
             ->postJson(route('admin.credits.commons-lookup'), ['url' => self::FILE_URL])

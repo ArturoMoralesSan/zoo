@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 /**
  * @extends Factory<User>
@@ -44,6 +45,14 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Cuenta del personal (rol staff, sin permisos extra): puede entrar al panel.
+     */
+    public function staff(): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole(Role::findOrCreate('staff')));
     }
 
     /**

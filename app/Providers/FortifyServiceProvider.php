@@ -45,7 +45,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
 
-        // Los usuarios de la app (solo rol visitor) entran por /api/login, no al panel.
+        // Solo el personal entra al panel; los visitantes y las cuentas sin rol usan /api/login.
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::query()
                 ->where(Fortify::username(), $request->input(Fortify::username()))
@@ -55,9 +55,9 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            if ($user->isAppOnly()) {
+            if (! $user->canUsePanel()) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => 'Esta cuenta es de la app y no tiene acceso al panel.',
+                    Fortify::username() => 'Esta cuenta no tiene acceso al panel. Usa la app.',
                 ]);
             }
 
