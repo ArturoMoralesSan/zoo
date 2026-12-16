@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import L from 'leaflet';
-import {
-    nextTick,
-    onBeforeUnmount,
-    onMounted,
-    ref,
-    watch,
-} from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'leaflet/dist/leaflet.css';
 
 interface PathNode {
@@ -120,9 +114,7 @@ let originalDragPosition: L.LatLng | null = null;
 |--------------------------------------------------------------------------
 */
 
-function normalizeCoordinates(
-    value: PathData | PathNode[] | null,
-): PathData {
+function normalizeCoordinates(value: PathData | PathNode[] | null): PathData {
     if (!value) {
         return {
             nodes: [],
@@ -131,23 +123,15 @@ function normalizeCoordinates(
     }
 
     if (Array.isArray(value)) {
-        const nodes = value.map(
-            (node, index) => ({
-                id: Number(
-                    node.id ?? index + 1,
-                ),
-                lat: Number(node.lat),
-                lng: Number(node.lng),
-            }),
-        );
+        const nodes = value.map((node, index) => ({
+            id: Number(node.id ?? index + 1),
+            lat: Number(node.lat),
+            lng: Number(node.lng),
+        }));
 
         const edges: PathEdge[] = [];
 
-        for (
-            let index = 1;
-            index < nodes.length;
-            index++
-        ) {
+        for (let index = 1; index < nodes.length; index++) {
             edges.push({
                 from: nodes[index - 1].id,
                 to: nodes[index].id,
@@ -162,31 +146,23 @@ function normalizeCoordinates(
 
     return {
         nodes: Array.isArray(value.nodes)
-            ? value.nodes.map(
-                  (node) => ({
-                      id: Number(node.id),
-                      lat: Number(node.lat),
-                      lng: Number(node.lng),
-                  }),
-              )
+            ? value.nodes.map((node) => ({
+                  id: Number(node.id),
+                  lat: Number(node.lat),
+                  lng: Number(node.lng),
+              }))
             : [],
 
         edges: Array.isArray(value.edges)
-            ? value.edges.map(
-                  (edge) => ({
-                      from: Number(edge.from),
-                      to: Number(edge.to),
-                  }),
-              )
+            ? value.edges.map((edge) => ({
+                  from: Number(edge.from),
+                  to: Number(edge.to),
+              }))
             : [],
     };
 }
 
-const pathData = ref<PathData>(
-    normalizeCoordinates(
-        props.coordinates,
-    ),
-);
+const pathData = ref<PathData>(normalizeCoordinates(props.coordinates));
 
 /*
 |--------------------------------------------------------------------------
@@ -196,20 +172,16 @@ const pathData = ref<PathData>(
 
 function syncCoordinates(): void {
     emit('update:coordinates', {
-        nodes: pathData.value.nodes.map(
-            (node) => ({
-                id: node.id,
-                lat: node.lat,
-                lng: node.lng,
-            }),
-        ),
+        nodes: pathData.value.nodes.map((node) => ({
+            id: node.id,
+            lat: node.lat,
+            lng: node.lng,
+        })),
 
-        edges: pathData.value.edges.map(
-            (edge) => ({
-                from: edge.from,
-                to: edge.to,
-            }),
-        ),
+        edges: pathData.value.edges.map((edge) => ({
+            from: edge.from,
+            to: edge.to,
+        })),
     });
 }
 
@@ -226,36 +198,18 @@ function pointInRing(
 ): boolean {
     let inside = false;
 
-    for (
-        let i = 0,
-            j = ring.length - 1;
-        i < ring.length;
-        j = i++
-    ) {
-        const xi = Number(
-            ring[i][0],
-        );
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = Number(ring[i][0]);
 
-        const yi = Number(
-            ring[i][1],
-        );
+        const yi = Number(ring[i][1]);
 
-        const xj = Number(
-            ring[j][0],
-        );
+        const xj = Number(ring[j][0]);
 
-        const yj = Number(
-            ring[j][1],
-        );
+        const yj = Number(ring[j][1]);
 
         const intersects =
-            yi > latitude !==
-                yj > latitude &&
-            longitude <
-                ((xj - xi) *
-                    (latitude - yi)) /
-                    (yj - yi) +
-                    xi;
+            yi > latitude !== yj > latitude &&
+            longitude < ((xj - xi) * (latitude - yi)) / (yj - yi) + xi;
 
         if (intersects) {
             inside = !inside;
@@ -274,28 +228,12 @@ function pointInPolygon(
         return false;
     }
 
-    if (
-        !pointInRing(
-            latitude,
-            longitude,
-            polygon[0],
-        )
-    ) {
+    if (!pointInRing(latitude, longitude, polygon[0])) {
         return false;
     }
 
-    for (
-        let index = 1;
-        index < polygon.length;
-        index++
-    ) {
-        if (
-            pointInRing(
-                latitude,
-                longitude,
-                polygon[index],
-            )
-        ) {
+    for (let index = 1; index < polygon.length; index++) {
+        if (pointInRing(latitude, longitude, polygon[index])) {
             return false;
         }
     }
@@ -310,91 +248,55 @@ function extractPolygonCoordinates(
         return [];
     }
 
-    if (
-        geometry.type ===
-        'Polygon'
-    ) {
-        return [
-            geometry.coordinates as number[][][],
-        ];
+    if (geometry.type === 'Polygon') {
+        return [geometry.coordinates as number[][][]];
     }
 
-    if (
-        geometry.type ===
-        'MultiPolygon'
-    ) {
+    if (geometry.type === 'MultiPolygon') {
         return geometry.coordinates as number[][][][];
     }
 
-    if (
-        geometry.type ===
-        'Feature'
-    ) {
-        const featureGeometry =
-            (
-                geometry as unknown as {
-                    geometry?:
-                        | GeoJsonGeometry
-                        | null;
-                }
-            ).geometry;
+    if (geometry.type === 'Feature') {
+        const featureGeometry = (
+            geometry as unknown as {
+                geometry?: GeoJsonGeometry | null;
+            }
+        ).geometry;
 
-        return extractPolygonCoordinates(
-            featureGeometry ?? null,
-        );
+        return extractPolygonCoordinates(featureGeometry ?? null);
     }
 
-    if (
-        geometry.type ===
-        'FeatureCollection'
-    ) {
+    if (geometry.type === 'FeatureCollection') {
         const features =
             (
                 geometry as unknown as {
                     features?: Array<{
-                        geometry?:
-                            | GeoJsonGeometry
-                            | null;
+                        geometry?: GeoJsonGeometry | null;
                     }>;
                 }
             ).features ?? [];
 
-        return features.flatMap(
-            (feature) =>
-                extractPolygonCoordinates(
-                    feature.geometry ??
-                        null,
-                ),
+        return features.flatMap((feature) =>
+            extractPolygonCoordinates(feature.geometry ?? null),
         );
     }
 
     return [];
 }
 
-function isInsideZone(
-    latitude: number,
-    longitude: number,
-): boolean {
+function isInsideZone(latitude: number, longitude: number): boolean {
     if (!props.zoneGeometry) {
         return true;
     }
 
-    const polygons =
-        extractPolygonCoordinates(
-            props.zoneGeometry,
-        );
+    const polygons = extractPolygonCoordinates(props.zoneGeometry);
 
     if (!polygons.length) {
         return true;
     }
 
-    return polygons.some(
-        (polygon) =>
-            pointInPolygon(
-                latitude,
-                longitude,
-                polygon,
-            ),
+    return polygons.some((polygon) =>
+        pointInPolygon(latitude, longitude, polygon),
     );
 }
 
@@ -405,26 +307,17 @@ function isInsideZone(
 */
 
 function getMapImageUrl(): string | null {
-    const image =
-        props.mapImage;
+    const image = props.mapImage;
 
     if (!image) {
         return null;
     }
 
     if (
-        image.startsWith(
-            'http://',
-        ) ||
-        image.startsWith(
-            'https://',
-        ) ||
-        image.startsWith(
-            'blob:',
-        ) ||
-        image.startsWith(
-            'data:',
-        ) ||
+        image.startsWith('http://') ||
+        image.startsWith('https://') ||
+        image.startsWith('blob:') ||
+        image.startsWith('data:') ||
         image.startsWith('/')
     ) {
         return image;
@@ -443,45 +336,26 @@ function drawMapImage(): void {
         imageLayer = null;
     }
 
-    const imageUrl =
-        getMapImageUrl();
+    const imageUrl = getMapImageUrl();
 
-    const bounds =
-        props.mapImageBounds;
+    const bounds = props.mapImageBounds;
 
-    if (
-        !imageUrl ||
-        !bounds
-    ) {
+    if (!imageUrl || !bounds) {
         return;
     }
 
-    const imageBounds:
-        L.LatLngBoundsExpression = [
-        [
-            Number(bounds.south),
-            Number(bounds.west),
-        ],
-        [
-            Number(bounds.north),
-            Number(bounds.east),
-        ],
+    const imageBounds: L.LatLngBoundsExpression = [
+        [Number(bounds.south), Number(bounds.west)],
+        [Number(bounds.north), Number(bounds.east)],
     ];
 
-    imageLayer =
-        L.imageOverlay(
-            imageUrl,
-            imageBounds,
-            {
-                opacity: 1,
-                interactive: false,
-                crossOrigin: true,
-                className:
-                    'zoo-map-plan-image',
-                pane:
-                    'zooMapImagePane',
-            },
-        ).addTo(map);
+    imageLayer = L.imageOverlay(imageUrl, imageBounds, {
+        opacity: 1,
+        interactive: false,
+        crossOrigin: true,
+        className: 'zoo-map-plan-image',
+        pane: 'zooMapImagePane',
+    }).addTo(map);
 }
 
 /*
@@ -491,60 +365,27 @@ function drawMapImage(): void {
 */
 
 function getNextNodeId(): number {
-    if (
-        pathData.value.nodes
-            .length === 0
-    ) {
+    if (pathData.value.nodes.length === 0) {
         return 1;
     }
 
-    return (
-        Math.max(
-            ...pathData.value.nodes.map(
-                (node) =>
-                    node.id,
-            ),
-        ) + 1
-    );
+    return Math.max(...pathData.value.nodes.map((node) => node.id)) + 1;
 }
 
-function areNodesConnected(
-    firstId: number,
-    secondId: number,
-): boolean {
+function areNodesConnected(firstId: number, secondId: number): boolean {
     return pathData.value.edges.some(
         (edge) =>
-            (
-                edge.from ===
-                    firstId &&
-                edge.to ===
-                    secondId
-            ) ||
-            (
-                edge.from ===
-                    secondId &&
-                edge.to ===
-                    firstId
-            ),
+            (edge.from === firstId && edge.to === secondId) ||
+            (edge.from === secondId && edge.to === firstId),
     );
 }
 
-function addConnection(
-    firstId: number,
-    secondId: number,
-): void {
-    if (
-        firstId === secondId
-    ) {
+function addConnection(firstId: number, secondId: number): void {
+    if (firstId === secondId) {
         return;
     }
 
-    if (
-        areNodesConnected(
-            firstId,
-            secondId,
-        )
-    ) {
+    if (areNodesConnected(firstId, secondId)) {
         return;
     }
 
@@ -558,65 +399,41 @@ function addConnection(
     drawMap();
 }
 
-function handleNodeClick(
-    node: PathNode,
-): void {
+function handleNodeClick(node: PathNode): void {
     if (props.readonly) {
         return;
     }
 
-    if (
-        selectedNodeId.value ===
-        null
-    ) {
-        selectedNodeId.value =
-            node.id;
+    if (selectedNodeId.value === null) {
+        selectedNodeId.value = node.id;
 
         drawNodes();
 
         return;
     }
 
-    if (
-        selectedNodeId.value ===
-        node.id
-    ) {
+    if (selectedNodeId.value === node.id) {
         return;
     }
 
-    addConnection(
-        selectedNodeId.value,
-        node.id,
-    );
+    addConnection(selectedNodeId.value, node.id);
 
-    selectedNodeId.value =
-        node.id;
+    selectedNodeId.value = node.id;
 
     drawNodes();
 }
 
-function handleMapClick(
-    event: L.LeafletMouseEvent,
-): void {
+function handleMapClick(event: L.LeafletMouseEvent): void {
     if (props.readonly) {
         return;
     }
 
-    const latitude =
-        event.latlng.lat;
+    const latitude = event.latlng.lat;
 
-    const longitude =
-        event.latlng.lng;
+    const longitude = event.latlng.lng;
 
-    if (
-        !isInsideZone(
-            latitude,
-            longitude,
-        )
-    ) {
-        window.alert(
-            'El nodo debe estar dentro de la zona seleccionada.',
-        );
+    if (!isInsideZone(latitude, longitude)) {
+        window.alert('El nodo debe estar dentro de la zona seleccionada.');
 
         return;
     }
@@ -627,22 +444,13 @@ function handleMapClick(
         lng: longitude,
     };
 
-    pathData.value.nodes.push(
-        newNode,
-    );
+    pathData.value.nodes.push(newNode);
 
-    if (
-        selectedNodeId.value !==
-        null
-    ) {
-        addConnection(
-            selectedNodeId.value,
-            newNode.id,
-        );
+    if (selectedNodeId.value !== null) {
+        addConnection(selectedNodeId.value, newNode.id);
     }
 
-    selectedNodeId.value =
-        newNode.id;
+    selectedNodeId.value = newNode.id;
 
     syncCoordinates();
     emitDistance();
@@ -655,90 +463,52 @@ function handleMapClick(
 |--------------------------------------------------------------------------
 */
 
-function handleNodeDragStart(
-    event: L.DragEvent,
-): void {
-    originalDragPosition =
-        event.target.getLatLng();
+function handleNodeDragStart(event: L.LeafletEvent): void {
+    originalDragPosition = event.target.getLatLng();
 }
 
-function handleNodeDrag(
-    node: PathNode,
-    event: L.DragEvent,
-): void {
-    const marker =
-        event.target as L.Marker;
+function handleNodeDrag(node: PathNode, event: L.LeafletEvent): void {
+    const marker = event.target as L.Marker;
 
-    const position =
-        marker.getLatLng();
+    const position = marker.getLatLng();
 
-    if (
-        !isInsideZone(
-            position.lat,
-            position.lng,
-        )
-    ) {
-        if (
-            originalDragPosition
-        ) {
-            marker.setLatLng(
-                originalDragPosition,
-            );
+    if (!isInsideZone(position.lat, position.lng)) {
+        if (originalDragPosition) {
+            marker.setLatLng(originalDragPosition);
         }
 
         return;
     }
 
-    node.lat =
-        position.lat;
+    node.lat = position.lat;
 
-    node.lng =
-        position.lng;
+    node.lng = position.lng;
 
     syncCoordinates();
     emitDistance();
     drawEdges();
 }
 
-function handleNodeDragEnd(
-    node: PathNode,
-    event: L.DragEndEvent,
-): void {
-    const marker =
-        event.target as L.Marker;
+function handleNodeDragEnd(node: PathNode, event: L.DragEndEvent): void {
+    const marker = event.target as L.Marker;
 
-    const position =
-        marker.getLatLng();
+    const position = marker.getLatLng();
 
-    if (
-        !isInsideZone(
-            position.lat,
-            position.lng,
-        )
-    ) {
-        if (
-            originalDragPosition
-        ) {
-            marker.setLatLng(
-                originalDragPosition,
-            );
+    if (!isInsideZone(position.lat, position.lng)) {
+        if (originalDragPosition) {
+            marker.setLatLng(originalDragPosition);
 
-            node.lat =
-                originalDragPosition.lat;
+            node.lat = originalDragPosition.lat;
 
-            node.lng =
-                originalDragPosition.lng;
+            node.lng = originalDragPosition.lng;
         }
     } else {
-        node.lat =
-            position.lat;
+        node.lat = position.lat;
 
-        node.lng =
-            position.lng;
+        node.lng = position.lng;
     }
 
-    originalDragPosition =
-        null;
+    originalDragPosition = null;
 
     syncCoordinates();
     emitDistance();
@@ -765,22 +535,17 @@ function drawZone(): void {
         return;
     }
 
-    zoneLayer =
-        L.geoJSON(
-            props.zoneGeometry as any,
-            {
-                pane:
-                    'zooMapZonePane',
+    zoneLayer = L.geoJSON(props.zoneGeometry as any, {
+        pane: 'zooMapZonePane',
 
-                style: {
-                    color: '#2563eb',
-                    weight: 3,
-                    opacity: 0.8,
-                    fillOpacity: 0.08,
-                    dashArray: '8 6',
-                },
-            },
-        ).addTo(map);
+        style: {
+            color: '#2563eb',
+            weight: 3,
+            opacity: 0.8,
+            fillOpacity: 0.08,
+            dashArray: '8 6',
+        },
+    }).addTo(map);
 }
 
 /*
@@ -789,30 +554,13 @@ function drawZone(): void {
 |--------------------------------------------------------------------------
 */
 
-function escapeHtml(
-    value: string,
-): string {
+function escapeHtml(value: string): string {
     return value
-        .replaceAll(
-            '&',
-            '&amp;',
-        )
-        .replaceAll(
-            '<',
-            '&lt;',
-        )
-        .replaceAll(
-            '>',
-            '&gt;',
-        )
-        .replaceAll(
-            '"',
-            '&quot;',
-        )
-        .replaceAll(
-            "'",
-            '&#039;',
-        );
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
 }
 
 /*
@@ -821,90 +569,50 @@ function escapeHtml(
 |--------------------------------------------------------------------------
 */
 
-function getMarkerIconUrl(
-    icon: string | null,
-): string {
-    if (
-        !icon ||
-        !icon.trim()
-    ) {
-        return '/storage/markers/poi.svg';
+function getMarkerIconUrl(icon: string | null): string {
+    if (!icon || !icon.trim()) {
+        return '/images/markers/poi.svg';
     }
 
-    const value =
-        icon.trim();
+    const value = icon.trim();
 
-    if (
-        value.startsWith(
-            'http://',
-        ) ||
-        value.startsWith(
-            'https://',
-        )
-    ) {
+    if (value.startsWith('http://') || value.startsWith('https://')) {
         return value;
     }
 
-    if (
-        value.startsWith(
-            'data:image/',
-        )
-    ) {
+    if (value.startsWith('data:image/')) {
         return value;
     }
 
-    if (
-        value.startsWith(
-            'blob:',
-        )
-    ) {
+    if (value.startsWith('blob:')) {
         return value;
     }
 
-    if (
-        value.startsWith('/')
-    ) {
+    if (value.startsWith('/')) {
         return value;
     }
 
-    if (
-        value.startsWith(
-            'storage/',
-        )
-    ) {
+    if (value.startsWith('storage/')) {
         return `/${value}`;
     }
 
-    if (
-        value.startsWith(
-            'markers/',
-        )
-    ) {
+    if (value.startsWith('markers/')) {
         return `/storage/${value}`;
     }
 
-    if (
-        value.startsWith(
-            'map-markers/',
-        )
-    ) {
+    if (value.startsWith('map-markers/')) {
         return `/storage/${value}`;
     }
 
-    return `/storage/markers/${value}`;
+    return `/images/markers/${value}`;
 }
 
-function getMarkerIconHtml(
-    icon: string | null,
-): string {
-    const imageUrl =
-        getMarkerIconUrl(icon);
+function getMarkerIconHtml(icon: string | null): string {
+    const imageUrl = getMarkerIconUrl(icon);
 
     return `
         <img
-            src="${escapeHtml(
-                imageUrl,
-            )}"
+            src="${escapeHtml(imageUrl)}"
             alt=""
             draggable="false"
             class="zoo-map-marker-image"
@@ -937,11 +645,8 @@ function getMarkerIconHtml(
 |--------------------------------------------------------------------------
 */
 
-function getSpeciesThumbnail(
-    item: SpeciesLocation,
-): string | null {
-    const images =
-        item.species?.images ?? [];
+function getSpeciesThumbnail(item: SpeciesLocation): string | null {
+    const images = item.species?.images ?? [];
 
     /**
      * Buscamos específicamente thumbnail.
@@ -951,58 +656,32 @@ function getSpeciesThumbnail(
      * seguridad.
      */
     const thumbnail =
-        images.find(
-            (image) =>
-                image.type ===
-                'thumbnail',
-        ) ??
-        images[0] ??
-        null;
+        images.find((image) => image.type === 'thumbnail') ?? images[0] ?? null;
 
-    if (
-        !thumbnail ||
-        !thumbnail.path ||
-        !thumbnail.path.trim()
-    ) {
+    if (!thumbnail || !thumbnail.path || !thumbnail.path.trim()) {
         return null;
     }
 
-    const value =
-        thumbnail.path.trim();
+    const value = thumbnail.path.trim();
 
     /**
      * URL absoluta.
      */
-    if (
-        value.startsWith(
-            'http://',
-        ) ||
-        value.startsWith(
-            'https://',
-        )
-    ) {
+    if (value.startsWith('http://') || value.startsWith('https://')) {
         return value;
     }
 
     /**
      * Data URI.
      */
-    if (
-        value.startsWith(
-            'data:image/',
-        )
-    ) {
+    if (value.startsWith('data:image/')) {
         return value;
     }
 
     /**
      * Blob.
      */
-    if (
-        value.startsWith(
-            'blob:',
-        )
-    ) {
+    if (value.startsWith('blob:')) {
         return value;
     }
 
@@ -1012,9 +691,7 @@ function getSpeciesThumbnail(
      * Ejemplo:
      * /storage/species/leon.jpg
      */
-    if (
-        value.startsWith('/')
-    ) {
+    if (value.startsWith('/')) {
         return value;
     }
 
@@ -1024,11 +701,7 @@ function getSpeciesThumbnail(
      * Ejemplo:
      * storage/species/leon.jpg
      */
-    if (
-        value.startsWith(
-            'storage/',
-        )
-    ) {
+    if (value.startsWith('storage/')) {
         return `/${value}`;
     }
 
@@ -1044,13 +717,8 @@ function getSpeciesThumbnail(
     return `/storage/${value}`;
 }
 
-function getSpeciesThumbnailHtml(
-    item: SpeciesLocation,
-): string {
-    const imageUrl =
-        getSpeciesThumbnail(
-            item,
-        );
+function getSpeciesThumbnailHtml(item: SpeciesLocation): string {
+    const imageUrl = getSpeciesThumbnail(item);
 
     if (!imageUrl) {
         return `
@@ -1062,19 +730,12 @@ function getSpeciesThumbnailHtml(
         `;
     }
 
-    const speciesName =
-        item.species
-            ?.common_name ??
-        item.name;
+    const speciesName = item.species?.common_name ?? item.name;
 
     return `
         <img
-            src="${escapeHtml(
-                imageUrl,
-            )}"
-            alt="${escapeHtml(
-                speciesName,
-            )}"
+            src="${escapeHtml(imageUrl)}"
+            alt="${escapeHtml(speciesName)}"
             draggable="false"
             class="zoo-map-species-thumbnail"
             onerror="
@@ -1108,10 +769,7 @@ function drawReferenceMarkers(): void {
     if (referenceLayer) {
         referenceLayer.clearLayers();
     } else {
-        referenceLayer =
-            L.layerGroup().addTo(
-                map,
-            );
+        referenceLayer = L.layerGroup().addTo(map);
     }
 
     /*
@@ -1120,53 +778,30 @@ function drawReferenceMarkers(): void {
     |--------------------------------------------------------------------------
     */
 
-    props.markers.forEach(
-        (item) => {
-            const latitude =
-                Number(
-                    item.latitude,
-                );
+    props.markers.forEach((item) => {
+        const latitude = Number(item.latitude);
 
-            const longitude =
-                Number(
-                    item.longitude,
-                );
+        const longitude = Number(item.longitude);
 
-            if (
-                Number.isNaN(
-                    latitude,
-                ) ||
-                Number.isNaN(
-                    longitude,
-                )
-            ) {
-                return;
-            }
+        if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+            return;
+        }
 
-            const iconHtml =
-                getMarkerIconHtml(
-                    item.icon,
-                );
+        const iconHtml = getMarkerIconHtml(item.icon);
 
-            const color =
-                item.color ||
-                '#7c3aed';
+        const color = item.color || '#7c3aed';
 
-            const icon =
-                L.divIcon({
-                    className:
-                        'zoo-map-reference-marker',
+        const icon = L.divIcon({
+            className: 'zoo-map-reference-marker',
 
-                    html: `
+            html: `
                         <div
                             class="zoo-map-marker-pin"
                             style="
                                 width:32px;
                                 height:32px;
                                 border-radius:50%;
-                                background:${escapeHtml(
-                                    color,
-                                )};
+                                background:${escapeHtml(color)};
                                 border:3px solid white;
                                 box-shadow:0 2px 6px rgba(0,0,0,.35);
                                 display:flex;
@@ -1180,44 +815,29 @@ function drawReferenceMarkers(): void {
                         </div>
                     `,
 
-                    iconSize: [
-                        32,
-                        32,
-                    ],
+            iconSize: [32, 32],
 
-                    iconAnchor: [
-                        16,
-                        16,
-                    ],
-                });
+            iconAnchor: [16, 16],
+        });
 
-            const marker =
-                L.marker(
-                    [
-                        latitude,
-                        longitude,
-                    ],
-                    {
-                        icon,
-                        zIndexOffset: 5000,
-                    },
-                );
+        const marker = L.marker([latitude, longitude], {
+            icon,
+            zIndexOffset: 5000,
+        });
 
-            let popup = `
+        let popup = `
                 <div
                     style="
                         min-width:180px;
                     "
                 >
                     <strong>
-                        ${escapeHtml(
-                            item.name,
-                        )}
+                        ${escapeHtml(item.name)}
                     </strong>
             `;
 
-            if (item.type) {
-                popup += `
+        if (item.type) {
+            popup += `
                     <div
                         style="
                             margin-top:4px;
@@ -1225,53 +845,36 @@ function drawReferenceMarkers(): void {
                             color:#666;
                         "
                     >
-                        ${escapeHtml(
-                            item.type,
-                        )}
+                        ${escapeHtml(item.type)}
                     </div>
                 `;
-            }
+        }
 
-            if (
-                item.description
-            ) {
-                popup += `
+        if (item.description) {
+            popup += `
                     <div
                         style="
                             margin-top:8px;
                         "
                     >
-                        ${escapeHtml(
-                            item.description,
-                        )}
+                        ${escapeHtml(item.description)}
                     </div>
                 `;
-            }
+        }
 
-            popup += `
+        popup += `
                 </div>
             `;
 
-            marker.bindPopup(
-                popup,
-            );
+        marker.bindPopup(popup);
 
-            marker.bindTooltip(
-                item.name,
-                {
-                    direction: 'top',
-                    offset: [
-                        0,
-                        -16,
-                    ],
-                },
-            );
+        marker.bindTooltip(item.name, {
+            direction: 'top',
+            offset: [0, -16],
+        });
 
-            referenceLayer?.addLayer(
-                marker,
-            );
-        },
-    );
+        referenceLayer?.addLayer(marker);
+    });
 
     /*
     |--------------------------------------------------------------------------
@@ -1279,50 +882,25 @@ function drawReferenceMarkers(): void {
     |--------------------------------------------------------------------------
     */
 
-    props.speciesLocations.forEach(
-        (item) => {
-            const latitude =
-                Number(
-                    item.latitude,
-                );
+    props.speciesLocations.forEach((item) => {
+        const latitude = Number(item.latitude);
 
-            const longitude =
-                Number(
-                    item.longitude,
-                );
+        const longitude = Number(item.longitude);
 
-            if (
-                Number.isNaN(
-                    latitude,
-                ) ||
-                Number.isNaN(
-                    longitude,
-                )
-            ) {
-                return;
-            }
+        if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+            return;
+        }
 
-            const speciesName =
-                item.species
-                    ?.common_name ??
-                item.name;
+        const speciesName = item.species?.common_name ?? item.name;
 
-            const thumbnailUrl =
-                getSpeciesThumbnail(
-                    item,
-                );
+        const thumbnailUrl = getSpeciesThumbnail(item);
 
-            const thumbnailHtml =
-                getSpeciesThumbnailHtml(
-                    item,
-                );
+        const thumbnailHtml = getSpeciesThumbnailHtml(item);
 
-            const icon =
-                L.divIcon({
-                    className:
-                        'zoo-map-species-marker',
+        const icon = L.divIcon({
+            className: 'zoo-map-species-marker',
 
-                    html: `
+            html: `
                         <div
                             class="zoo-map-species-pin"
                         >
@@ -1330,36 +908,23 @@ function drawReferenceMarkers(): void {
                         </div>
                     `,
 
-                    iconSize: [
-                        40,
-                        40,
-                    ],
+            iconSize: [40, 40],
 
-                    iconAnchor: [
-                        20,
-                        20,
-                    ],
-                });
+            iconAnchor: [20, 20],
+        });
 
-            const marker =
-                L.marker(
-                    [
-                        latitude,
-                        longitude,
-                    ],
-                    {
-                        icon,
-                        zIndexOffset: 4000,
-                    },
-                );
+        const marker = L.marker([latitude, longitude], {
+            icon,
+            zIndexOffset: 4000,
+        });
 
-            /*
+        /*
             |--------------------------------------------------------------------------
             | Popup de especie
             |--------------------------------------------------------------------------
             */
 
-            let popup = `
+        let popup = `
                 <div
                     class="zoo-map-species-popup"
                     style="
@@ -1369,8 +934,8 @@ function drawReferenceMarkers(): void {
                 >
             `;
 
-            if (thumbnailUrl) {
-                popup += `
+        if (thumbnailUrl) {
+            popup += `
                     <div
                         style="
                             width:100%;
@@ -1382,12 +947,8 @@ function drawReferenceMarkers(): void {
                         "
                     >
                         <img
-                            src="${escapeHtml(
-                                thumbnailUrl,
-                            )}"
-                            alt="${escapeHtml(
-                                speciesName,
-                            )}"
+                            src="${escapeHtml(thumbnailUrl)}"
+                            alt="${escapeHtml(speciesName)}"
                             style="
                                 width:100%;
                                 height:100%;
@@ -1400,25 +961,20 @@ function drawReferenceMarkers(): void {
                         />
                     </div>
                 `;
-            }
+        }
 
-            popup += `
+        popup += `
                 <strong
                     style="
                         font-size:16px;
                     "
                 >
-                    ${escapeHtml(
-                        speciesName,
-                    )}
+                    ${escapeHtml(speciesName)}
                 </strong>
             `;
 
-            if (
-                item.species
-                    ?.scientific_name
-            ) {
-                popup += `
+        if (item.species?.scientific_name) {
+            popup += `
                     <div
                         style="
                             margin-top:4px;
@@ -1427,33 +983,26 @@ function drawReferenceMarkers(): void {
                             color:#666;
                         "
                     >
-                        ${escapeHtml(
-                            item.species
-                                .scientific_name,
-                        )}
+                        ${escapeHtml(item.species.scientific_name)}
                     </div>
                 `;
-            }
+        }
 
-            if (item.name) {
-                popup += `
+        if (item.name) {
+            popup += `
                     <div
                         style="
                             margin-top:8px;
                             font-size:13px;
                         "
                     >
-                        ${escapeHtml(
-                            item.name,
-                        )}
+                        ${escapeHtml(item.name)}
                     </div>
                 `;
-            }
+        }
 
-            if (
-                item.description
-            ) {
-                popup += `
+        if (item.description) {
+            popup += `
                     <div
                         style="
                             margin-top:8px;
@@ -1461,37 +1010,24 @@ function drawReferenceMarkers(): void {
                             color:#4b5563;
                         "
                     >
-                        ${escapeHtml(
-                            item.description,
-                        )}
+                        ${escapeHtml(item.description)}
                     </div>
                 `;
-            }
+        }
 
-            popup += `
+        popup += `
                 </div>
             `;
 
-            marker.bindPopup(
-                popup,
-            );
+        marker.bindPopup(popup);
 
-            marker.bindTooltip(
-                speciesName,
-                {
-                    direction: 'top',
-                    offset: [
-                        0,
-                        -20,
-                    ],
-                },
-            );
+        marker.bindTooltip(speciesName, {
+            direction: 'top',
+            offset: [0, -20],
+        });
 
-            referenceLayer?.addLayer(
-                marker,
-            );
-        },
-    );
+        referenceLayer?.addLayer(marker);
+    });
 }
 
 /*
@@ -1508,66 +1044,39 @@ function drawEdges(): void {
     if (edgesLayer) {
         edgesLayer.clearLayers();
     } else {
-        edgesLayer =
-            L.layerGroup().addTo(
-                map,
-            );
+        edgesLayer = L.layerGroup().addTo(map);
     }
 
-    const nodeLookup =
-        new Map<number, PathNode>();
+    const nodeLookup = new Map<number, PathNode>();
 
-    pathData.value.nodes.forEach(
-        (node) => {
-            nodeLookup.set(
-                node.id,
-                node,
-            );
-        },
-    );
+    pathData.value.nodes.forEach((node) => {
+        nodeLookup.set(node.id, node);
+    });
 
-    pathData.value.edges.forEach(
-        (edge) => {
-            const from =
-                nodeLookup.get(
-                    edge.from,
-                );
+    pathData.value.edges.forEach((edge) => {
+        const from = nodeLookup.get(edge.from);
 
-            const to =
-                nodeLookup.get(
-                    edge.to,
-                );
+        const to = nodeLookup.get(edge.to);
 
-            if (!from || !to) {
-                return;
-            }
+        if (!from || !to) {
+            return;
+        }
 
-            const polyline =
-                L.polyline(
-                    [
-                        [
-                            from.lat,
-                            from.lng,
-                        ],
-                        [
-                            to.lat,
-                            to.lng,
-                        ],
-                    ],
-                    {
-                        color: '#2563eb',
-                        weight: 5,
-                        opacity: 0.85,
-                        pane:
-                            'zooMapPathPane',
-                    },
-                );
+        const polyline = L.polyline(
+            [
+                [from.lat, from.lng],
+                [to.lat, to.lng],
+            ],
+            {
+                color: '#2563eb',
+                weight: 5,
+                opacity: 0.85,
+                pane: 'zooMapPathPane',
+            },
+        );
 
-            edgesLayer?.addLayer(
-                polyline,
-            );
-        },
-    );
+        edgesLayer?.addLayer(polyline);
+    });
 }
 
 /*
@@ -1584,34 +1093,22 @@ function drawNodes(): void {
     if (nodesLayer) {
         nodesLayer.clearLayers();
     } else {
-        nodesLayer =
-            L.layerGroup().addTo(
-                map,
-            );
+        nodesLayer = L.layerGroup().addTo(map);
     }
 
-    pathData.value.nodes.forEach(
-        (node) => {
-            const selected =
-                selectedNodeId.value ===
-                node.id;
+    pathData.value.nodes.forEach((node) => {
+        const selected = selectedNodeId.value === node.id;
 
-            const icon =
-                L.divIcon({
-                    className:
-                        'zoo-map-path-node',
+        const icon = L.divIcon({
+            className: 'zoo-map-path-node',
 
-                    html: `
+            html: `
                         <div
                             style="
                                 width:28px;
                                 height:28px;
                                 border-radius:50%;
-                                background:${
-                                    selected
-                                        ? '#dc2626'
-                                        : '#2563eb'
-                                };
+                                background:${selected ? '#dc2626' : '#2563eb'};
                                 border:3px solid white;
                                 box-shadow:0 2px 6px rgba(0,0,0,.35);
                                 display:flex;
@@ -1621,9 +1118,7 @@ function drawNodes(): void {
                                 font-size:12px;
                                 font-weight:700;
                                 cursor:${
-                                    props.readonly
-                                        ? 'default'
-                                        : 'pointer'
+                                    props.readonly ? 'default' : 'pointer'
                                 };
                                 box-sizing:border-box;
                             "
@@ -1632,88 +1127,44 @@ function drawNodes(): void {
                         </div>
                     `,
 
-                    iconSize: [
-                        28,
-                        28,
-                    ],
+            iconSize: [28, 28],
 
-                    iconAnchor: [
-                        14,
-                        14,
-                    ],
-                });
+            iconAnchor: [14, 14],
+        });
 
-            const marker =
-                L.marker(
-                    [
-                        node.lat,
-                        node.lng,
-                    ],
-                    {
-                        icon,
+        const marker = L.marker([node.lat, node.lng], {
+            icon,
 
-                        draggable:
-                            !props.readonly,
+            draggable: !props.readonly,
 
-                        pane:
-                            'zooMapNodePane',
+            pane: 'zooMapNodePane',
 
-                        zIndexOffset: 10000,
-                    },
-                );
+            zIndexOffset: 10000,
+        });
 
-            marker.on(
-                'click',
-                () => {
-                    handleNodeClick(
-                        node,
-                    );
-                },
-            );
+        marker.on('click', () => {
+            handleNodeClick(node);
+        });
 
-            marker.bindTooltip(
-                `Nodo ${node.id}`,
-                {
-                    direction: 'top',
-                    offset: [
-                        0,
-                        -14,
-                    ],
-                },
-            );
+        marker.bindTooltip(`Nodo ${node.id}`, {
+            direction: 'top',
+            offset: [0, -14],
+        });
 
-            if (!props.readonly) {
-                marker.on(
-                    'dragstart',
-                    handleNodeDragStart,
-                );
+        if (!props.readonly) {
+            marker.on('dragstart', handleNodeDragStart);
 
-                marker.on(
-                    'drag',
-                    (event) => {
-                        handleNodeDrag(
-                            node,
-                            event,
-                        );
-                    },
-                );
+            marker.on('drag', (event) => {
+                handleNodeDrag(node, event);
+            });
 
-                marker.on(
-                    'dragend',
-                    (event) => {
-                        handleNodeDragEnd(
-                            node,
-                            event,
-                        );
-                    },
-                );
-            }
+            marker.on('dragend', (event) => {
+                handleNodeDragEnd(node, event);
+            });
+        }
 
-            nodesLayer?.addLayer(
-                marker,
-            );
-        },
-    );
+        nodesLayer?.addLayer(marker);
+    });
 }
 
 /*
@@ -1727,72 +1178,36 @@ function createMapPanes(): void {
         return;
     }
 
-    if (
-        !map.getPane(
-            'zooMapImagePane',
-        )
-    ) {
-        const pane =
-            map.createPane(
-                'zooMapImagePane',
-            );
+    if (!map.getPane('zooMapImagePane')) {
+        const pane = map.createPane('zooMapImagePane');
 
-        pane.style.zIndex =
-            '250';
+        pane.style.zIndex = '250';
 
-        pane.style.pointerEvents =
-            'none';
+        pane.style.pointerEvents = 'none';
     }
 
-    if (
-        !map.getPane(
-            'zooMapZonePane',
-        )
-    ) {
-        const pane =
-            map.createPane(
-                'zooMapZonePane',
-            );
+    if (!map.getPane('zooMapZonePane')) {
+        const pane = map.createPane('zooMapZonePane');
 
-        pane.style.zIndex =
-            '350';
+        pane.style.zIndex = '350';
 
-        pane.style.pointerEvents =
-            'none';
+        pane.style.pointerEvents = 'none';
     }
 
-    if (
-        !map.getPane(
-            'zooMapPathPane',
-        )
-    ) {
-        const pane =
-            map.createPane(
-                'zooMapPathPane',
-            );
+    if (!map.getPane('zooMapPathPane')) {
+        const pane = map.createPane('zooMapPathPane');
 
-        pane.style.zIndex =
-            '450';
+        pane.style.zIndex = '450';
 
-        pane.style.pointerEvents =
-            'none';
+        pane.style.pointerEvents = 'none';
     }
 
-    if (
-        !map.getPane(
-            'zooMapNodePane',
-        )
-    ) {
-        const pane =
-            map.createPane(
-                'zooMapNodePane',
-            );
+    if (!map.getPane('zooMapNodePane')) {
+        const pane = map.createPane('zooMapNodePane');
 
-        pane.style.zIndex =
-            '650';
+        pane.style.zIndex = '650';
 
-        pane.style.pointerEvents =
-            'auto';
+        pane.style.pointerEvents = 'auto';
     }
 }
 
@@ -1812,75 +1227,44 @@ function drawMap(): void {
             return;
         }
 
-        const nodes =
-            pathData.value.nodes;
+        const nodes = pathData.value.nodes;
 
         if (nodes.length > 0) {
-            const bounds =
-                L.latLngBounds(
-                    nodes.map(
-                        (node) =>
-                            [
-                                node.lat,
-                                node.lng,
-                            ] as [
-                                number,
-                                number,
-                            ],
-                    ),
-                );
+            const bounds = L.latLngBounds(
+                nodes.map((node) => [node.lat, node.lng] as [number, number]),
+            );
 
             if (bounds.isValid()) {
-                map.fitBounds(
-                    bounds,
-                    {
-                        padding: [
-                            40,
-                            40,
-                        ],
-                        maxZoom: 19,
-                    },
-                );
+                map.fitBounds(bounds, {
+                    padding: [40, 40],
+                    maxZoom: 19,
+                });
             }
 
             return;
         }
 
         if (zoneLayer) {
-            const bounds =
-                zoneLayer.getBounds();
+            const bounds = zoneLayer.getBounds();
 
             if (bounds.isValid()) {
-                map.fitBounds(
-                    bounds,
-                    {
-                        padding: [
-                            30,
-                            30,
-                        ],
-                        maxZoom: 19,
-                    },
-                );
+                map.fitBounds(bounds, {
+                    padding: [30, 30],
+                    maxZoom: 19,
+                });
             }
 
             return;
         }
 
         if (imageLayer) {
-            const bounds =
-                imageLayer.getBounds();
+            const bounds = imageLayer.getBounds();
 
             if (bounds.isValid()) {
-                map.fitBounds(
-                    bounds,
-                    {
-                        padding: [
-                            30,
-                            30,
-                        ],
-                        maxZoom: 19,
-                    },
-                );
+                map.fitBounds(bounds, {
+                    padding: [30, 30],
+                    maxZoom: 19,
+                });
             }
         }
     });
@@ -1893,49 +1277,27 @@ function drawMap(): void {
 */
 
 function calculateDistance(): number {
-    const nodeLookup =
-        new Map<number, PathNode>();
+    const nodeLookup = new Map<number, PathNode>();
 
-    pathData.value.nodes.forEach(
-        (node) => {
-            nodeLookup.set(
-                node.id,
-                node,
-            );
-        },
-    );
+    pathData.value.nodes.forEach((node) => {
+        nodeLookup.set(node.id, node);
+    });
 
     let distance = 0;
 
-    pathData.value.edges.forEach(
-        (edge) => {
-            const from =
-                nodeLookup.get(
-                    edge.from,
-                );
+    pathData.value.edges.forEach((edge) => {
+        const from = nodeLookup.get(edge.from);
 
-            const to =
-                nodeLookup.get(
-                    edge.to,
-                );
+        const to = nodeLookup.get(edge.to);
 
-            if (!from || !to) {
-                return;
-            }
+        if (!from || !to) {
+            return;
+        }
 
-            distance +=
-                haversineDistance(
-                    from.lat,
-                    from.lng,
-                    to.lat,
-                    to.lng,
-                );
-        },
-    );
+        distance += haversineDistance(from.lat, from.lng, to.lat, to.lng);
+    });
 
-    return Math.round(
-        distance,
-    );
+    return Math.round(distance);
 }
 
 function haversineDistance(
@@ -1944,58 +1306,29 @@ function haversineDistance(
     latitude2: number,
     longitude2: number,
 ): number {
-    const earthRadius =
-        6371000;
+    const earthRadius = 6371000;
 
-    const latitude1Radians =
-        (latitude1 * Math.PI) /
-        180;
+    const latitude1Radians = (latitude1 * Math.PI) / 180;
 
-    const latitude2Radians =
-        (latitude2 * Math.PI) /
-        180;
+    const latitude2Radians = (latitude2 * Math.PI) / 180;
 
-    const deltaLatitude =
-        ((latitude2 - latitude1) *
-            Math.PI) /
-        180;
+    const deltaLatitude = ((latitude2 - latitude1) * Math.PI) / 180;
 
-    const deltaLongitude =
-        ((longitude2 - longitude1) *
-            Math.PI) /
-        180;
+    const deltaLongitude = ((longitude2 - longitude1) * Math.PI) / 180;
 
     const a =
-        Math.sin(
-            deltaLatitude / 2,
-        ) **
-            2 +
-        Math.cos(
-            latitude1Radians,
-        ) *
-            Math.cos(
-                latitude2Radians,
-            ) *
-            Math.sin(
-                deltaLongitude / 2,
-            ) **
-                2;
+        Math.sin(deltaLatitude / 2) ** 2 +
+        Math.cos(latitude1Radians) *
+            Math.cos(latitude2Radians) *
+            Math.sin(deltaLongitude / 2) ** 2;
 
-    const c =
-        2 *
-        Math.atan2(
-            Math.sqrt(a),
-            Math.sqrt(1 - a),
-        );
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
     return earthRadius * c;
 }
 
 function emitDistance(): void {
-    emit(
-        'update:distance',
-        calculateDistance(),
-    );
+    emit('update:distance', calculateDistance());
 }
 
 /*
@@ -2007,10 +1340,7 @@ function emitDistance(): void {
 watch(
     () => props.coordinates,
     (value) => {
-        pathData.value =
-            normalizeCoordinates(
-                value,
-            );
+        pathData.value = normalizeCoordinates(value);
 
         drawMap();
         emitDistance();
@@ -2050,25 +1380,17 @@ watch(
 watch(
     () => props.markers,
     (value) => {
-        console.log(
-            'MapMarkers recibidos:',
-            value,
-        );
+        console.log('MapMarkers recibidos:', value);
 
         console.log(
             'MapMarker icons:',
-            value.map(
-                (marker) => ({
-                    id: marker.id,
-                    name: marker.name,
-                    icon: marker.icon,
-                    iconUrl:
-                        getMarkerIconUrl(
-                            marker.icon,
-                        ),
-                    color: marker.color,
-                }),
-            ),
+            value.map((marker) => ({
+                id: marker.id,
+                name: marker.name,
+                icon: marker.icon,
+                iconUrl: getMarkerIconUrl(marker.icon),
+                color: marker.color,
+            })),
         );
 
         drawMap();
@@ -2082,31 +1404,19 @@ watch(
 watch(
     () => props.speciesLocations,
     (value) => {
-        console.log(
-            'SpeciesLocations recibidas:',
-            value,
-        );
+        console.log('SpeciesLocations recibidas:', value);
 
         console.log(
             'Species thumbnails:',
-            value.map(
-                (item) => ({
-                    id: item.id,
+            value.map((item) => ({
+                id: item.id,
 
-                    species:
-                        item.species
-                            ?.common_name,
+                species: item.species?.common_name,
 
-                    images:
-                        item.species
-                            ?.images,
+                images: item.species?.images,
 
-                    thumbnail:
-                        getSpeciesThumbnail(
-                            item,
-                        ),
-                }),
-            ),
+                thumbnail: getSpeciesThumbnail(item),
+            })),
         );
 
         drawMap();
@@ -2117,12 +1427,9 @@ watch(
     },
 );
 
-watch(
-    selectedNodeId,
-    () => {
-        drawNodes();
-    },
-);
+watch(selectedNodeId, () => {
+    drawNodes();
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -2135,30 +1442,19 @@ onMounted(() => {
         return;
     }
 
-    map =
-        L.map(
-            mapContainer.value,
-            {
-                zoomControl: true,
-                attributionControl: true,
-            },
-        );
+    map = L.map(mapContainer.value, {
+        zoomControl: true,
+        attributionControl: true,
+    });
 
-    L.tileLayer(
-        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            attribution:
-                '&copy; OpenStreetMap contributors',
-            maxZoom: 22,
-        },
-    ).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 22,
+    }).addTo(map);
 
     createMapPanes();
 
-    map.on(
-        'click',
-        handleMapClick,
-    );
+    map.on('click', handleMapClick);
 
     drawMap();
 
@@ -2170,10 +1466,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     if (map) {
-        map.off(
-            'click',
-            handleMapClick,
-        );
+        map.off('click', handleMapClick);
 
         map.remove();
 
@@ -2188,43 +1481,25 @@ onBeforeUnmount(() => {
             v-if="!readonly"
             class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300"
         >
-            <div class="font-semibold">
-                Cómo dibujar el camino
-            </div>
+            <div class="font-semibold">Cómo dibujar el camino</div>
 
-            <ul
-                class="mt-2 list-inside list-disc space-y-1"
-            >
-                <li>
-                    Haz clic sobre un punto del mapa
-                    para crear un nodo.
-                </li>
+            <ul class="mt-2 list-inside list-disc space-y-1">
+                <li>Haz clic sobre un punto del mapa para crear un nodo.</li>
 
                 <li>
-                    Si existe un nodo seleccionado,
-                    el nuevo nodo se conectará
+                    Si existe un nodo seleccionado, el nuevo nodo se conectará
                     automáticamente con él.
                 </li>
 
-                <li>
-                    Haz clic sobre otro nodo para
-                    conectar ambos.
-                </li>
+                <li>Haz clic sobre otro nodo para conectar ambos.</li>
+
+                <li>Puedes arrastrar los nodos para ajustar su posición.</li>
+
+                <li>Los nodos solamente pueden estar dentro de la zona.</li>
 
                 <li>
-                    Puedes arrastrar los nodos para
-                    ajustar su posición.
-                </li>
-
-                <li>
-                    Los nodos solamente pueden estar
-                    dentro de la zona.
-                </li>
-
-                <li>
-                    El plano de la zona sirve como
-                    referencia visual para dibujar los
-                    caminos internos.
+                    El plano de la zona sirve como referencia visual para
+                    dibujar los caminos internos.
                 </li>
             </ul>
         </div>
@@ -2234,9 +1509,7 @@ onBeforeUnmount(() => {
             class="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900"
         >
             <div class="text-sm">
-                <span
-                    class="text-gray-500 dark:text-gray-400"
-                >
+                <span class="text-gray-500 dark:text-gray-400">
                     Nodo seleccionado:
                 </span>
 
@@ -2247,10 +1520,7 @@ onBeforeUnmount(() => {
                     {{ selectedNodeId }}
                 </span>
 
-                <span
-                    v-else
-                    class="ml-2 text-gray-500 dark:text-gray-400"
-                >
+                <span v-else class="ml-2 text-gray-500 dark:text-gray-400">
                     Ninguno
                 </span>
             </div>

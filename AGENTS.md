@@ -199,6 +199,11 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   content), never `getClientOriginalExtension()`: a valid image named x.html or x.php would be
   served as a page or script. Every upload field needs a rule; a field with none is not checked.
   `storage/app/public/.htaccess` refuses PHP and HTML as a backstop (nginx needs its own rule).
+- **Map marker icons** (`MapMarkerController` `mapIcons`) are versioned SVGs in
+  `public/images/markers/` (white Lucide strokes over the marker colour), never in `storage/`.
+  The API sends only the file name. A new icon needs both the SVG and its `mapIcons` entry.
+  The panel loads `/images/markers/`; the mobile app (`zooapp`, `src/utils/map.ts`) still asks for
+  `/storage/markers/`, which the `markers.icon` route in `routes/web.php` serves from the same folder.
 - **Leaflet HTML:** `divIcon`/popup `html` is inserted raw, so escape every value with
   `escapeHtml()` and only allow `#hex` colors.
 - **Concurrency:** wrap multi-step writes in `DB::transaction` and use `lockForUpdate`

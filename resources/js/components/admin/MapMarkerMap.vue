@@ -134,13 +134,13 @@ const createMapPanes = (): void => {
  * ICONO DEL MARKER
  * --------------------------------------------------------------------------
  *
- * Utiliza el SVG almacenado en:
+ * Utiliza el SVG versionado en public/images/markers:
  *
- * /storage/markers/{icon}
+ * /images/markers/{icon}
  *
  * Ejemplo:
  *
- * /storage/markers/restaurant.svg
+ * /images/markers/restaurant.svg
  *
  * Si markerImage existe, se utiliza esa imagen en lugar del SVG.
  *
@@ -168,7 +168,7 @@ const createMarkerIcon = (): L.DivIcon => {
         ? escapeHtml(props.markerImage)
         : null;
 
-    const iconUrl = `/storage/markers/${icon}`;
+    const iconUrl = `/images/markers/${icon}`;
 
     const imageHtml = markerImage
         ? `

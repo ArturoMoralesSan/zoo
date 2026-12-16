@@ -7,17 +7,16 @@ import {
     MapPin,
     Palette,
     Save,
-    Tag,
     X,
     ChevronDown,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 
+import AdminButton from '@/components/admin/AdminButton.vue';
+import AdminCard from '@/components/admin/AdminCard.vue';
+import CancelButton from '@/components/admin/CancelButton.vue';
 import MapMarkerMap from '@/components/admin/MapMarkerMap.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
-import AdminCard from '@/components/admin/AdminCard.vue';
-import AdminButton from '@/components/admin/AdminButton.vue';
-import CancelButton from '@/components/admin/CancelButton.vue';
 import admin from '@/routes/admin';
 
 interface GeoJsonGeometry {
@@ -75,7 +74,7 @@ const iconUrl = computed(() => {
         return null;
     }
 
-    return `/storage/markers/${form.icon}`;
+    return `/images/markers/${form.icon}`;
 });
 
 const submit = () => {
@@ -134,9 +133,7 @@ const submit = () => {
 
                     <!-- Tipo -->
                     <div class="form-field">
-                        <label for="type" class="form-label">
-                            Tipo
-                        </label>
+                        <label for="type" class="form-label"> Tipo </label>
 
                         <input
                             id="type"
@@ -154,7 +151,8 @@ const submit = () => {
                         </p>
 
                         <p class="form-help">
-                            Categoría o tipo de lugar que representa este marker.
+                            Categoría o tipo de lugar que representa este
+                            marker.
                         </p>
                     </div>
 
@@ -188,10 +186,7 @@ const submit = () => {
                                 </option>
                             </select>
 
-                            <ChevronDown
-                                :size="16"
-                                class="form-select-icon"
-                            />
+                            <ChevronDown :size="16" class="form-select-icon" />
                         </div>
 
                         <p v-if="form.errors.zone_id" class="form-error">
@@ -375,9 +370,7 @@ const submit = () => {
                 <div class="form-grid">
                     <!-- Icono -->
                     <div class="form-field">
-                        <label for="icon" class="form-label">
-                            Icono
-                        </label>
+                        <label for="icon" class="form-label"> Icono </label>
 
                         <div class="form-select-wrapper">
                             <select
@@ -397,10 +390,7 @@ const submit = () => {
                                 </option>
                             </select>
 
-                            <ChevronDown
-                                :size="16"
-                                class="form-select-icon"
-                            />
+                            <ChevronDown :size="16" class="form-select-icon" />
                         </div>
 
                         <p v-if="form.errors.icon" class="form-error">
@@ -437,7 +427,7 @@ const submit = () => {
                                 </p>
 
                                 <p
-                                    class="mt-1 break-all text-xs text-[#718477]"
+                                    class="mt-1 text-xs break-all text-[#718477]"
                                 >
                                     {{ form.icon }}
                                 </p>
@@ -447,9 +437,7 @@ const submit = () => {
 
                     <!-- Color -->
                     <div class="form-field">
-                        <label for="color" class="form-label">
-                            Color
-                        </label>
+                        <label for="color" class="form-label"> Color </label>
 
                         <div class="flex items-center gap-3">
                             <input

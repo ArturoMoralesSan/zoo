@@ -65,6 +65,19 @@ Route::post('/eliminar-cuenta', [PublicAccountDeletionRequestController::class, 
     ->middleware('throttle:5,1')
     ->name('account-deletion.store');
 
+// La app móvil pide los iconos de marcadores en /storage/markers/, pero viven versionados en
+// public/images/markers/. Si el servidor web no encuentra el archivo en storage, llega aquí.
+Route::get('/storage/markers/{icon}', function (string $icon) {
+    $path = public_path('images/markers/'.$icon);
+
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
+        'Content-Type' => 'image/svg+xml',
+        'Cache-Control' => 'public, max-age=604800',
+    ]);
+})->where('icon', '[A-Za-z0-9][A-Za-z0-9_-]*\.svg')->name('markers.icon');
+
 // Recuperar contraseña con código de 6 dígitos (personal y app). Reemplaza el de Fortify.
 Route::middleware('guest:web')->group(function () {
     Route::get('/forgot-password', [PasswordResetCodeController::class, 'create'])->name('password.request');

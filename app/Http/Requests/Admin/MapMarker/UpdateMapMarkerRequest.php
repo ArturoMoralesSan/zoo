@@ -51,7 +51,7 @@ class UpdateMapMarkerRequest extends FormRequest
                 'between:-180,180',
             ],
 
-            // Nombre de un archivo de storage/markers, nunca una URL: se inserta en
+            // Nombre de un archivo de public/images/markers, nunca una URL: se inserta en
             // el HTML del mapa público y una URL externa rastrearía a los visitantes.
             'icon' => [
                 'nullable',

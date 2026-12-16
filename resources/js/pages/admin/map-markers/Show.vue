@@ -55,7 +55,7 @@ interface MapMarker {
     updated_at?: string;
 }
 
-const props = defineProps<{
+defineProps<{
     marker: MapMarker;
 }>();
 
@@ -64,14 +64,16 @@ const iconUrl = (icon: string | null | undefined): string | null => {
         return null;
     }
 
-    return `/storage/markers/${icon}`;
+    return `/images/markers/${icon}`;
 };
 </script>
 
 <template>
     <Head :title="`Detalles - ${marker.name}`" />
 
-    <div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+    <div
+        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
+    >
         <!-- ===================================================== -->
         <!-- ENCABEZADO -->
         <!-- ===================================================== -->
@@ -125,9 +127,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                 </div>
 
                 <div>
-                    <h2 class="text-base font-semibold">
-                        Información general
-                    </h2>
+                    <h2 class="text-base font-semibold">Información general</h2>
 
                     <p class="text-sm text-muted-foreground">
                         Datos principales del marker.
@@ -142,7 +142,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <Tag class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Nombre
                         </p>
@@ -159,7 +159,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <MapPin class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Tipo
                         </p>
@@ -176,7 +176,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <Tag class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             ID
                         </p>
@@ -193,7 +193,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <CheckCircle2 class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Estado
                         </p>
@@ -224,7 +224,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <MapPin class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Icono
                         </p>
@@ -248,12 +248,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                                 class="h-7 w-7 object-contain"
                             />
 
-                            <span
-                                v-else
-                                class="text-xl"
-                            >
-                                📍
-                            </span>
+                            <span v-else class="text-xl"> 📍 </span>
                         </span>
 
                         <div>
@@ -265,7 +260,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                                 v-if="marker.icon"
                                 class="mt-0.5 text-xs text-muted-foreground"
                             >
-                                /storage/markers/{{ marker.icon }}
+                                /images/markers/{{ marker.icon }}
                             </p>
                         </div>
                     </div>
@@ -277,7 +272,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <MapPin class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Color
                         </p>
@@ -299,10 +294,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         </span>
                     </div>
 
-                    <p
-                        v-else
-                        class="mt-2 text-sm text-muted-foreground"
-                    >
+                    <p v-else class="mt-2 text-sm text-muted-foreground">
                         Sin especificar
                     </p>
                 </div>
@@ -310,19 +302,19 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                 <!-- Descripción -->
                 <div
                     v-if="marker.description"
-                    class="border-t border-sidebar-border/70 pt-5 dark:border-sidebar-border sm:col-span-2"
+                    class="border-t border-sidebar-border/70 pt-5 sm:col-span-2 dark:border-sidebar-border"
                 >
                     <div class="flex items-center gap-2">
                         <FileText class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Descripción
                         </p>
                     </div>
 
-                    <p class="mt-2 whitespace-pre-line text-sm leading-6">
+                    <p class="mt-2 text-sm leading-6 whitespace-pre-line">
                         {{ marker.description }}
                     </p>
                 </div>
@@ -345,9 +337,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                 </div>
 
                 <div>
-                    <h2 class="text-base font-semibold">
-                        Ubicación
-                    </h2>
+                    <h2 class="text-base font-semibold">Ubicación</h2>
 
                     <p class="text-sm text-muted-foreground">
                         Ubicación del marker dentro del zoológico.
@@ -364,23 +354,17 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <Map class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Zona del zoológico
                         </p>
                     </div>
 
-                    <p
-                        v-if="marker.zone"
-                        class="mt-2 text-base font-semibold"
-                    >
+                    <p v-if="marker.zone" class="mt-2 text-base font-semibold">
                         {{ marker.zone.name }}
                     </p>
 
-                    <p
-                        v-else
-                        class="mt-2 text-sm italic text-muted-foreground"
-                    >
+                    <p v-else class="mt-2 text-sm text-muted-foreground italic">
                         Sin zona asignada
                     </p>
 
@@ -398,7 +382,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <LocateFixed class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Latitud
                         </p>
@@ -415,7 +399,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                         <LocateFixed class="h-4 w-4 text-muted-foreground" />
 
                         <p
-                            class="text-xs font-medium uppercase tracking-wide text-muted-foreground"
+                            class="text-xs font-medium tracking-wide text-muted-foreground uppercase"
                         >
                             Longitud
                         </p>
@@ -457,9 +441,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                 </div>
 
                 <div>
-                    <h2 class="text-base font-semibold">
-                        Mapa
-                    </h2>
+                    <h2 class="text-base font-semibold">Mapa</h2>
 
                     <p class="text-sm text-muted-foreground">
                         Ubicación visual del marker dentro de su zona.
@@ -473,9 +455,7 @@ const iconUrl = (icon: string | null | undefined): string | null => {
                 <MapMarkerMap
                     :geometry="marker.zone?.geometry ?? null"
                     :map-image="marker.zone?.map_image ?? null"
-                    :map-image-bounds="
-                        marker.zone?.map_image_bounds ?? null
-                    "
+                    :map-image-bounds="marker.zone?.map_image_bounds ?? null"
                     :latitude="Number(marker.latitude)"
                     :longitude="Number(marker.longitude)"
                     :icon="marker.icon ?? 'poi.svg'"
@@ -485,24 +465,17 @@ const iconUrl = (icon: string | null | undefined): string | null => {
             </div>
 
             <div
-                v-if="
-                    marker.zone?.map_image &&
-                    marker.zone?.map_image_bounds
-                "
+                v-if="marker.zone?.map_image && marker.zone?.map_image_bounds"
                 class="mt-4 flex items-start gap-3 rounded-lg border border-sidebar-border bg-muted/30 p-4"
             >
-                <Info
-                    class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                />
+                <Info class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
 
                 <div>
-                    <p class="text-sm font-medium">
-                        Plano de la zona
-                    </p>
+                    <p class="text-sm font-medium">Plano de la zona</p>
 
                     <p class="mt-1 text-xs leading-5 text-muted-foreground">
-                        El plano se muestra como referencia visual y el
-                        marker aparece sobre su ubicación registrada.
+                        El plano se muestra como referencia visual y el marker
+                        aparece sobre su ubicación registrada.
                     </p>
                 </div>
             </div>

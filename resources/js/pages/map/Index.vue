@@ -276,7 +276,7 @@ function getMarkerIconUrl(icon: string | null | undefined): string {
         return `/storage/${value}`;
     }
 
-    return `/storage/markers/${value}`;
+    return `/images/markers/${value}`;
 }
 
 function getSpeciesThumbnail(item: SpeciesLocation): string | null {

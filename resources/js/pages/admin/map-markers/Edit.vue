@@ -13,11 +13,11 @@ import {
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 
+import AdminButton from '@/components/admin/AdminButton.vue';
+import AdminCard from '@/components/admin/AdminCard.vue';
+import CancelButton from '@/components/admin/CancelButton.vue';
 import MapMarkerMap from '@/components/admin/MapMarkerMap.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
-import AdminCard from '@/components/admin/AdminCard.vue';
-import AdminButton from '@/components/admin/AdminButton.vue';
-import CancelButton from '@/components/admin/CancelButton.vue';
 import admin from '@/routes/admin';
 
 interface GeoJsonGeometry {
@@ -90,7 +90,7 @@ const iconUrl = computed(() => {
         return null;
     }
 
-    return `/storage/markers/${form.icon}`;
+    return `/images/markers/${form.icon}`;
 });
 
 const submit = (): void => {
@@ -144,9 +144,7 @@ const submit = (): void => {
                     </div>
 
                     <div class="form-field">
-                        <label for="type" class="form-label">
-                            Tipo
-                        </label>
+                        <label for="type" class="form-label"> Tipo </label>
 
                         <input
                             id="type"
@@ -164,7 +162,8 @@ const submit = (): void => {
                         </p>
 
                         <p class="form-help">
-                            Categoría o tipo de lugar que representa este marker.
+                            Categoría o tipo de lugar que representa este
+                            marker.
                         </p>
                     </div>
 
@@ -180,7 +179,10 @@ const submit = (): void => {
                                 required
                                 :class="[
                                     'form-select appearance-none',
-                                    { 'form-select-error': form.errors.zone_id },
+                                    {
+                                        'form-select-error':
+                                            form.errors.zone_id,
+                                    },
                                 ]"
                             >
                                 <option :value="null">
@@ -196,10 +198,7 @@ const submit = (): void => {
                                 </option>
                             </select>
 
-                            <ChevronDown
-                                :size="16"
-                                class="form-select-icon"
-                            />
+                            <ChevronDown :size="16" class="form-select-icon" />
                         </div>
 
                         <p v-if="form.errors.zone_id" class="form-error">
@@ -240,10 +239,7 @@ const submit = (): void => {
                             ]"
                         />
 
-                        <p
-                            v-if="form.errors.description"
-                            class="form-error"
-                        >
+                        <p v-if="form.errors.description" class="form-error">
                             {{ form.errors.description }}
                         </p>
                     </div>
@@ -263,8 +259,8 @@ const submit = (): void => {
                         <p class="form-info-text">
                             Selecciona un punto dentro de la zona directamente
                             sobre el mapa. Puedes arrastrar el marker para
-                            ajustar su ubicación. El plano sirve como
-                            referencia visual.
+                            ajustar su ubicación. El plano sirve como referencia
+                            visual.
                         </p>
                     </div>
 
@@ -347,14 +343,10 @@ const submit = (): void => {
                             />
 
                             <p class="form-help">
-                                Se actualiza automáticamente al mover el
-                                marker.
+                                Se actualiza automáticamente al mover el marker.
                             </p>
 
-                            <p
-                                v-if="form.errors.latitude"
-                                class="form-error"
-                            >
+                            <p v-if="form.errors.latitude" class="form-error">
                                 {{ form.errors.latitude }}
                             </p>
                         </div>
@@ -381,14 +373,10 @@ const submit = (): void => {
                             />
 
                             <p class="form-help">
-                                Se actualiza automáticamente al mover el
-                                marker.
+                                Se actualiza automáticamente al mover el marker.
                             </p>
 
-                            <p
-                                v-if="form.errors.longitude"
-                                class="form-error"
-                            >
+                            <p v-if="form.errors.longitude" class="form-error">
                                 {{ form.errors.longitude }}
                             </p>
                         </div>
@@ -404,9 +392,7 @@ const submit = (): void => {
             >
                 <div class="form-grid">
                     <div class="form-field">
-                        <label for="icon" class="form-label">
-                            Icono
-                        </label>
+                        <label for="icon" class="form-label"> Icono </label>
 
                         <div class="flex items-start gap-3">
                             <div
@@ -470,9 +456,7 @@ const submit = (): void => {
                     </div>
 
                     <div class="form-field">
-                        <label for="color" class="form-label">
-                            Color
-                        </label>
+                        <label for="color" class="form-label"> Color </label>
 
                         <div class="flex items-center gap-3">
                             <input
@@ -483,8 +467,7 @@ const submit = (): void => {
                                 :class="[
                                     'form-input',
                                     {
-                                        'form-input-error':
-                                            form.errors.color,
+                                        'form-input-error': form.errors.color,
                                     },
                                 ]"
                             />
@@ -520,8 +503,8 @@ const submit = (): void => {
                         </div>
 
                         <p class="form-help">
-                            Escribe un código hexadecimal o utiliza el
-                            selector de color.
+                            Escribe un código hexadecimal o utiliza el selector
+                            de color.
                         </p>
 
                         <p v-if="form.errors.color" class="form-error">
@@ -569,8 +552,8 @@ const submit = (): void => {
                 class="flex flex-col-reverse gap-3 border-t border-[#DCE7DF] pt-5 sm:flex-row sm:items-center sm:justify-between"
             >
                 <p class="text-sm text-[#718477]">
-                    Verifica la información y la ubicación antes de guardar
-                    los cambios.
+                    Verifica la información y la ubicación antes de guardar los
+                    cambios.
                 </p>
 
                 <div class="flex flex-col-reverse gap-3 sm:flex-row">

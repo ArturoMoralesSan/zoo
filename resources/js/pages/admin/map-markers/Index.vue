@@ -1,18 +1,13 @@
-
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import {
-    FilterX,
-    MapPin,
-    Plus,
-} from 'lucide-vue-next';
+import { FilterX, MapPin, Plus } from 'lucide-vue-next';
 import Swal from 'sweetalert2';
 import { ref } from 'vue';
 
-import admin from '@/routes/admin';
-import PageHeader from '@/components/admin/PageHeader.vue';
 import DataTable from '@/components/admin/DataTable.vue';
+import PageHeader from '@/components/admin/PageHeader.vue';
 import TableActions from '@/components/admin/TableActions.vue';
+import admin from '@/routes/admin';
 
 interface ZooZone {
     id: number;
@@ -107,8 +102,7 @@ const deleteMarker = (marker: MapMarker) => {
     });
 };
 
-const formatCoordinate = (value: number) =>
-    Number(value).toFixed(7);
+const formatCoordinate = (value: number) => Number(value).toFixed(7);
 
 defineOptions({
     layout: {
@@ -173,7 +167,7 @@ defineOptions({
                             'Acciones',
                         ]"
                         :key="heading"
-                        class="border-b border-[#dce7df] bg-[#edf4ef] px-5 py-3.5 text-left text-xs font-bold uppercase tracking-wide text-[#435d4c] sm:px-6"
+                        class="border-b border-[#dce7df] bg-[#edf4ef] px-5 py-3.5 text-left text-xs font-bold tracking-wide text-[#435d4c] uppercase sm:px-6"
                         :class="heading === 'Acciones' ? 'text-right' : ''"
                     >
                         {{ heading }}
@@ -200,7 +194,7 @@ defineOptions({
                             >
                                 <img
                                     v-if="marker.icon"
-                                    :src="`/storage/markers/${marker.icon}`"
+                                    :src="`/images/markers/${marker.icon}`"
                                     :alt="marker.name"
                                     class="h-6 w-6 object-contain"
                                 />
@@ -261,7 +255,7 @@ defineOptions({
                     </td>
 
                     <!-- Coordenadas -->
-                    <td class="whitespace-nowrap px-5 py-4 sm:px-6">
+                    <td class="px-5 py-4 whitespace-nowrap sm:px-6">
                         <p class="font-mono text-xs text-[#244334]">
                             {{ formatCoordinate(marker.latitude) }}
                         </p>
@@ -272,12 +266,14 @@ defineOptions({
                     </td>
 
                     <!-- Estado -->
-                    <td class="whitespace-nowrap px-5 py-4 sm:px-6">
+                    <td class="px-5 py-4 whitespace-nowrap sm:px-6">
                         <span
                             v-if="marker.is_active"
                             class="inline-flex items-center gap-1.5 rounded-full border border-[#c9e4d2] bg-[#dcefe2] px-3 py-1.5 text-xs font-semibold text-[#176b3d]"
                         >
-                            <span class="h-1.5 w-1.5 rounded-full bg-[#187744]" />
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-[#187744]"
+                            />
                             Activo
                         </span>
 
@@ -285,7 +281,9 @@ defineOptions({
                             v-else
                             class="inline-flex items-center gap-1.5 rounded-full border border-[#f0cccc] bg-[#fceaea] px-3 py-1.5 text-xs font-semibold text-[#b42323]"
                         >
-                            <span class="h-1.5 w-1.5 rounded-full bg-[#c24141]" />
+                            <span
+                                class="h-1.5 w-1.5 rounded-full bg-[#c24141]"
+                            />
                             Inactivo
                         </span>
                     </td>
