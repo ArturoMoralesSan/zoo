@@ -77,7 +77,7 @@ class SocialAuthController extends Controller
             'success' => true,
             'message' => $created ? 'Usuario registrado correctamente.' : 'Inicio de sesión exitoso.',
             'token' => $token,
-            'user' => $user->load('level'),
+            'user' => [...$user->load('level')->toArray(), 'has_password' => $user->hasPassword()],
             'created' => $created,
         ], $created ? 201 : 200);
     }

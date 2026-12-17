@@ -150,7 +150,9 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'user' => $user,
+            // has_password: false en cuentas creadas con Google o Apple; la app no
+            // pide contraseña para borrarlas.
+            'user' => [...$user->toArray(), 'has_password' => $user->hasPassword()],
         ]);
     }
 

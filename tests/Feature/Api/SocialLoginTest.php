@@ -57,7 +57,8 @@ class SocialLoginTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('created', true)
             ->assertJsonPath('user.name', 'Ana López')
-            ->assertJsonPath('user.level.name', 'Bronce');
+            ->assertJsonPath('user.level.name', 'Bronce')
+            ->assertJsonPath('user.has_password', false);
 
         $this->assertNotEmpty($response->json('token'));
 
@@ -74,6 +75,10 @@ class SocialLoginTest extends TestCase
             'provider' => 'google',
             'provider_user_id' => 'sub-123',
         ]);
+
+        $this->getJson('/api/user', ['Authorization' => 'Bearer '.$response->json('token')])
+            ->assertOk()
+            ->assertJsonPath('user.has_password', false);
 
         $this->getJson('/api/profile', ['Authorization' => 'Bearer '.$response->json('token')])
             ->assertOk()
