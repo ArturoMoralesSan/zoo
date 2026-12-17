@@ -148,6 +148,31 @@ class User extends Authenticatable implements PasskeyUser
             && $this->getDirectPermissions()->isNotEmpty();
     }
 
+    /**
+     * Las cuentas creadas con Google o Apple no tienen contraseña hasta que la
+     * recuperan desde "¿Olvidaste tu contraseña?".
+     */
+    public function hasPassword(): bool
+    {
+        return filled($this->password);
+    }
+
+    /**
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * @return HasMany<DiplomaShipment, $this>
+     */
+    public function diplomaShipments(): HasMany
+    {
+        return $this->hasMany(DiplomaShipment::class);
+    }
+
     public function level(): BelongsTo
     {
         return $this->belongsTo(Level::class);

@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\CardTransferController;
 use App\Http\Controllers\Admin\CreditController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiplomaSettingController;
+use App\Http\Controllers\Admin\DiplomaShipmentController;
 use App\Http\Controllers\Admin\DonationController;
 use App\Http\Controllers\Admin\DuelMessageSettingController;
 use App\Http\Controllers\Admin\EventController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Admin\TicketTypeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ZooZoneController;
 use App\Http\Controllers\Auth\PasswordResetCodeController;
+use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\MapController;
 use App\Services\CardImageOptimizer;
 use Illuminate\Support\Facades\Route;
@@ -89,6 +91,16 @@ Route::middleware('guest:web')->group(function () {
         ->middleware('throttle:10,1')
         ->name('password.update');
     Route::get('/reset-password/done', [PasswordResetCodeController::class, 'done'])->name('password.done');
+
+    // Panel con Google o Apple. Apple vuelve por POST (form_post): sin CSRF, lo cubre el state.
+    Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])
+        ->whereIn('provider', ['google', 'apple'])
+        ->middleware('throttle:10,1')
+        ->name('auth.social.redirect');
+    Route::match(['get', 'post'], '/auth/{provider}/callback', [SocialLoginController::class, 'callback'])
+        ->whereIn('provider', ['google', 'apple'])
+        ->middleware('throttle:10,1')
+        ->name('auth.social.callback');
 });
 /*
 |--------------------------------------------------------------------------
@@ -164,6 +176,15 @@ Route::middleware(['auth', 'verified', 'panel'])
             Route::put('diploma', [DiplomaSettingController::class, 'update'])->name('diploma.update');
             Route::get('diploma/preview', [DiplomaSettingController::class, 'preview'])->name('diploma.preview');
         });
+
+        // Envíos del diploma impreso a domicilio, pedidos desde la app
+        Route::get('diploma-shipments/{diplomaShipment}/pdf', [DiplomaShipmentController::class, 'pdf'])
+            ->middleware('permission:diploma-shipments.view')
+            ->name('diploma-shipments.pdf');
+        Route::resource('diploma-shipments', DiplomaShipmentController::class)
+            ->only(['index', 'edit', 'update'])
+            ->middlewareFor(['index', 'edit'], 'permission:diploma-shipments.view')
+            ->middlewareFor('update', 'permission:diploma-shipments.edit');
 
         Route::resource('species-categories', SpeciesCategoryController::class)
             ->except(['show'])

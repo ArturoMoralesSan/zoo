@@ -11,6 +11,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property Carbon|null $birth_date
  * @property string|null $avatar
+ * @property string|null $address
+ * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $country
  */
@@ -21,6 +23,8 @@ class Profile extends Model
         'phone',
         'birth_date',
         'avatar',
+        'address',
+        'postal_code',
         'city',
         'country',
     ];
@@ -30,6 +34,14 @@ class Profile extends Model
         return [
             'birth_date' => 'date',
         ];
+    }
+
+    /**
+     * Calle, número y colonia más el código postal: lo mínimo para enviar el diploma.
+     */
+    public function hasShippingAddress(): bool
+    {
+        return filled($this->address) && filled($this->postal_code);
     }
 
     public function user(): BelongsTo

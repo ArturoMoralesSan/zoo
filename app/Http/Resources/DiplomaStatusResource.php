@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use App\Services\Diplomas\DiplomaEligibility;
+use App\Services\Diplomas\DiplomaShipping;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -43,6 +45,38 @@ class DiplomaStatusResource extends JsonResource
                 'total' => $status->donatedTotal,
                 'reached' => in_array(DiplomaEligibility::REASON_DONATION, $status->reasons, true),
             ],
+            'shipping' => $this->shipping($request),
+        ];
+    }
+
+    /**
+     * Envío a domicilio del diploma impreso.
+     *
+     * @return array{address_complete: bool, can_request: bool, request: array<string, mixed>|null}
+     */
+    private function shipping(Request $request): array
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $shipment = DiplomaShipping::activeFor($user);
+        $addressComplete = (bool) $user->profile?->hasShippingAddress();
+
+        return [
+            /** Su perfil tiene dirección y código postal. */
+            'address_complete' => $addressComplete,
+            /** Puede pedir el envío ya: elegible, con dirección y sin un envío pendiente o hecho. */
+            'can_request' => $this->resource->eligible() && $addressComplete && $shipment === null,
+            /** Envío pedido (pendiente o enviado), o null. */
+            'request' => $shipment ? [
+                'id' => $shipment->id,
+                /** `pending` o `shipped`. */
+                'status' => $shipment->status->value,
+                'address' => $shipment->address,
+                'postal_code' => $shipment->postal_code,
+                'requested_at' => $shipment->created_at->toIso8601String(),
+                'shipped_at' => $shipment->shipped_at?->toIso8601String(),
+                'tracking_number' => $shipment->tracking_number,
+            ] : null,
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Enums\SocialProvider;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -69,6 +70,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
             'canResetPassword' => true,
             'status' => $request->session()->get('status'),
+            'socialError' => $request->session()->get('social_error'),
+            // Se muestran todos; los que no tienen credenciales salen deshabilitados.
+            'socialProviders' => collect(SocialProvider::cases())
+                ->map(fn (SocialProvider $provider) => [
+                    'key' => $provider->value,
+                    'label' => $provider->label(),
+                    'enabled' => $provider->enabledForPanel(),
+                ])
+                ->values(),
         ]));
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [

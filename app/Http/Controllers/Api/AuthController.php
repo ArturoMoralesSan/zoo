@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Concerns\PasswordValidationRules;
+use App\Concerns\ShippingAddressRules;
 use App\Http\Controllers\Controller;
 use App\Models\Level;
 use App\Models\User;
@@ -14,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     use PasswordValidationRules;
+    use ShippingAddressRules;
 
     /**
      * Registrar un nuevo visitante.
@@ -51,8 +53,11 @@ class AuthController extends Controller
                 'nullable',
                 'boolean',
             ],
+            // Opcionales: dirección para enviar el diploma a domicilio.
+            ...$this->shippingAddressRules(),
         ], [
             'age_confirmed.accepted' => 'Debes confirmar que tienes 13 años o más, o la autorización de tu madre, padre o tutor.',
+            ...$this->shippingAddressMessages(),
         ]);
 
         $level = Level::where('name', 'Bronce')->first();
@@ -79,6 +84,13 @@ class AuthController extends Controller
         $user->setConsent('marketing_consent_at', (bool) ($validated['marketing_consent'] ?? false));
         $user->setConsent('statistics_consent_at', (bool) ($validated['statistics_consent'] ?? false));
         $user->save();
+
+        if (filled($validated['address'] ?? null) || filled($validated['postal_code'] ?? null)) {
+            $user->profile()->create([
+                'address' => $validated['address'] ?? null,
+                'postal_code' => $validated['postal_code'] ?? null,
+            ]);
+        }
 
         $user->assignRole('visitor');
 

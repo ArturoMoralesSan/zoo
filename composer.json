@@ -12,6 +12,7 @@
         "php": "^8.4",
         "barryvdh/laravel-dompdf": "*",
         "dedoc/scramble": "*",
+        "firebase/php-jwt": "^7.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel-lang/common": "*",
         "laravel/chisel": "^0.1.0",

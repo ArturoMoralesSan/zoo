@@ -159,6 +159,10 @@ class RolesAndPermissionsSeeder extends Seeder
             // Diploma de reconocimiento (configuración; no se da a staff)
             'diplomas.edit',
 
+            // Envíos de diplomas a domicilio (direcciones personales; no se da a staff)
+            'diploma-shipments.view',
+            'diploma-shipments.edit',
+
             // Donaciones
             'donations.view',
             'donations.create',

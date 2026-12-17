@@ -77,6 +77,11 @@ class DiplomaTest extends TestCase
                         'total' => 0,
                         'reached' => false,
                     ],
+                    'shipping' => [
+                        'address_complete' => false,
+                        'can_request' => false,
+                        'request' => null,
+                    ],
                 ],
             ]);
     }

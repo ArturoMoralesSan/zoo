@@ -255,6 +255,15 @@ class MenuSeeder extends Seeder
             'diplomas.edit'
         );
 
+        $this->link(
+            $gamification,
+            'Envíos de diplomas',
+            'Truck',
+            8,
+            'admin.diploma-shipments.index',
+            'diploma-shipments.view'
+        );
+
         /*
         |--------------------------------------------------------------------------
         | Eventos

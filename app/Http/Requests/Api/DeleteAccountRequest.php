@@ -18,10 +18,12 @@ class DeleteAccountRequest extends FormRequest
     {
         return [
             /**
-             * Contraseña actual de la cuenta, para confirmar la baja.
+             * Contraseña actual de la cuenta, para confirmar la baja. No se pide a las
+             * cuentas creadas con Google o Apple que aún no tienen contraseña
+             * (`has_password` en el perfil).
              */
             'password' => [
-                'required',
+                $this->user()?->hasPassword() ? 'required' : 'nullable',
                 'string',
                 'current_password:sanctum',
             ],

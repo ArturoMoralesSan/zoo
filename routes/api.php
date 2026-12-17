@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentStatusController;
 use App\Http\Controllers\Api\PointSeasonController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\SpeciesController;
 use App\Http\Controllers\Api\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,14 @@ Route::post('/login', [
     AuthController::class,
     'login',
 ])->middleware('throttle:6,1');
+
+// Google o Apple: entra, vincula por correo verificado o crea un visitante.
+Route::post('/auth/{provider}', [
+    SocialAuthController::class,
+    'login',
+])->whereIn('provider', ['google', 'apple'])
+    ->middleware('throttle:10,1')
+    ->name('api.auth.social');
 
 // Pública: quien olvidó su contraseña no tiene token. El cambio se hace en la web.
 Route::post('/password/forgot', [
@@ -220,6 +229,13 @@ Route::middleware('auth:sanctum')->group(function () {
         'download',
     ])->middleware('throttle:10,1')
         ->name('api.diploma.download');
+
+    // Envío del diploma impreso a la dirección del perfil.
+    Route::post('/diploma/shipping', [
+        DiplomaController::class,
+        'requestShipping',
+    ])->middleware('throttle:5,1')
+        ->name('api.diploma.shipping');
 
     /*
     |--------------------------------------------------------------------------

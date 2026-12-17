@@ -32,6 +32,7 @@ import {
     Ticket,
     TicketCheck,
     Trophy,
+    Truck,
     Users,
     UserX,
 } from '@lucide/vue';
@@ -111,6 +112,7 @@ const icons = {
     Ticket,
     TicketCheck,
     Trophy,
+    Truck,
     Users,
     UserX,
 };

@@ -111,6 +111,7 @@ docs/purchase-points-app.md  Same data.points on ticket purchases and donations;
 docs/diploma-app.md       Diploma PDF (gold level or donated total); app side done
 docs/card-transfer.md     Export/import all cards and species as a .zip (Recursos → Descargas)
 docs/model-altitude-app.md  Model altitude for the app (birds in flight); app side pending
+docs/social-login.md       Google/Apple sign-in: API for the app, OAuth buttons in the panel, setup
 docs/focal-points-app.md   Focal points for the app (species image_focal, focal_x/y; card thumbnail_focal); app side pending
 ```
 
@@ -130,9 +131,9 @@ Page folders match the route resource, except `quizquestions`, `card-qr-codes` a
 - **Map:** `ZooZone` → `MapMarker`, `SpeciesLocation`, `Event`; `MapPath`.
 - **Tickets:** `TicketOrder` → `TicketOrderItem` (→ `TicketType`), `TicketOrderPayment`
   (→ `PaymentMethod`), `Ticket`.
-- **Users:** `User` → `Profile`, `Level`, `PointMovement` (→ `PointMode`); `PointRule`;
+- **Users:** `User` → `Profile`, `Level`, `SocialAccount`, `PointMovement` (→ `PointMode`); `PointRule`;
   `PointMode` ↔ `PointRule` (pivot `point_mode_rules.points`); `Reward` →
-  `RewardRedemption`; `Donation`. Sidebar: `Menu` → `Link` → `Permission`.
+  `RewardRedemption`; `Donation`; `DiplomaShipment`. Sidebar: `Menu` → `Link` → `Permission`.
 
 A model's `$fillable` and `$casts` show its columns; there is no need to read its migrations.
 
@@ -324,6 +325,13 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   reveals whether an email exists, applies the visitor or panel password rule
   (`PasswordValidationRules::newPasswordRulesFor`), and on success revokes Sanctum tokens and panel
   sessions. The done page (`auth/PasswordResetDone`) points to the panel or the app by account type.
+  **Google/Apple sign-in** (`docs/social-login.md`): the server verifies every `id_token` itself
+  (`Services/Auth/SocialTokenVerifier`, firebase/php-jwt, no Socialite). `SocialLoginService` finds a
+  `SocialAccount` by `sub`, else links the user with the same *verified* email; only
+  `POST /api/auth/{provider}` creates accounts (visitors, `age_confirmed` required, `password` null,
+  so `users.password` is nullable and `User::hasPassword()` gates the delete-account password). The
+  panel flow (`Auth/SocialLoginController`) never creates accounts, requires `canUsePanel()`, keeps
+  2FA, and stores `state` in cache because Apple returns by cross-site POST (CSRF-exempt).
   **Emails** extend `resources/views/emails/layout.blade.php` (table layout, inline styles, 600 px
   that shrinks under 620 px; header `public/images/email-header.jpg`, a 33 KB crop of
   `login-background.png`, and `zooapp-logo.png`, both embedded as `cid:`). There is no web sign-up; the app registers through
@@ -383,7 +391,13 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `DiplomaPdf` renders `views/pdf/diploma.blade.php` with dompdf on every download (nothing stored).
   An optional letterhead (`letterhead_path`, PNG/JPG ≥ 1200 px wide on the public disk `diplomas/`)
   replaces the green band and is scaled in PHP to fit 722 × 92 pt.
-  Panel: Gamificación → Diploma (`diplomas.edit`, not staff). See `docs/diploma-app.md`.
+  Panel: Gamificación → Diploma (`diplomas.edit`, not staff). **Home delivery:** optional
+  `profiles.address`/`postal_code` (5 digits, `Concerns/ShippingAddressRules`, sent on register, social
+  sign-up and `PUT /api/profile`, where absent keeps the old value); `POST /api/diploma/shipping`
+  copies them into a `DiplomaShipment` (`Services/Diplomas/DiplomaShipping` decides: eligible, address,
+  no pending/shipped one); `GET /api/diploma` adds `shipping`. Panel Gamificación → Envíos de diplomas
+  (`diploma-shipments.view|edit`, not staff) marks them shipped and opens each visitor's PDF.
+  See `docs/diploma-app.md`.
 
 **Logic duplicated across PHP and TS. Change both sides:**
 

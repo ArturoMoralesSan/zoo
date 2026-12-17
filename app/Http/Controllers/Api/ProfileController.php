@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Concerns\ShippingAddressRules;
 use App\Http\Controllers\Controller;
 use App\Models\Level;
 use App\Models\User;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
+    use ShippingAddressRules;
+
     /**
      * Mostrar el perfil del usuario autenticado.
      */
@@ -75,6 +78,16 @@ class ProfileController extends Controller
                 'string',
                 'max:255',
             ],
+            // Dirección para enviar el diploma. Con "sometimes": una versión de la app
+            // que aún no manda estos campos no borra la dirección guardada.
+            'address' => [
+                'sometimes',
+                ...$this->shippingAddressRules()['address'],
+            ],
+            'postal_code' => [
+                'sometimes',
+                ...$this->shippingAddressRules()['postal_code'],
+            ],
             // Opcionales: si no se envían, se conserva la decisión anterior.
             'marketing_consent' => [
                 'sometimes',
@@ -84,7 +97,7 @@ class ProfileController extends Controller
                 'sometimes',
                 'boolean',
             ],
-        ]);
+        ], $this->shippingAddressMessages());
 
         /**
          * -------------------------------------------------------------
@@ -133,6 +146,12 @@ class ProfileController extends Controller
             'city' => $validated['city'] ?? null,
             'country' => $validated['country'] ?? null,
         ]);
+
+        foreach (['address', 'postal_code'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $profile->{$field} = $validated[$field];
+            }
+        }
 
         $profile->save();
 
@@ -370,6 +389,8 @@ class ProfileController extends Controller
                         ? $user->profile->birth_date->format('Y-m-d')
                         : null,
                     'avatar' => $user->profile->avatar,
+                    'address' => $user->profile->address,
+                    'postal_code' => $user->profile->postal_code,
                     'city' => $user->profile->city,
                     'country' => $user->profile->country,
                 ]
@@ -381,6 +402,15 @@ class ProfileController extends Controller
              * ---------------------------------------------------------
              */
             'consents' => $user->consentsData(),
+
+            /**
+             * ---------------------------------------------------------
+             * Acceso: si tiene contraseña (las cuentas de Google o Apple
+             * no la tienen hasta recuperarla) y proveedores vinculados
+             * ---------------------------------------------------------
+             */
+            'has_password' => $user->hasPassword(),
+            'social_providers' => $user->socialAccounts()->pluck('provider')->map->value->values(),
 
             /**
              * ---------------------------------------------------------

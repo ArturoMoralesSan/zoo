@@ -35,6 +35,20 @@ class DiplomaException extends Exception
         ]);
     }
 
+    public static function addressRequired(): self
+    {
+        return new self('Agrega tu dirección y código postal en tu perfil para recibir el diploma.', 422, [
+            'reason' => 'address_required',
+        ]);
+    }
+
+    public static function shippingAlreadyRequested(): self
+    {
+        return new self('Ya solicitaste el envío de tu diploma.', 409, [
+            'reason' => 'already_requested',
+        ]);
+    }
+
     public function render(): JsonResponse
     {
         return response()->json([

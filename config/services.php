@@ -41,4 +41,28 @@ return [
         'timeout' => env('GEMINI_TIMEOUT', 45),
     ],
 
+    /*
+    | Inicio de sesión con Google y Apple. La app manda el id_token de su SDK
+    | nativo y se valida contra app_client_ids (separados por comas). El panel
+    | usa el flujo web de OAuth con client_id y su secreto. Cada lado se activa
+    | solo si su configuración está completa (App\Enums\SocialProvider).
+    */
+
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'app_client_ids' => env('GOOGLE_APP_CLIENT_IDS'),
+    ],
+
+    'apple' => [
+        // Services ID del flujo web (panel).
+        'client_id' => env('APPLE_CLIENT_ID'),
+        'team_id' => env('APPLE_TEAM_ID'),
+        'key_id' => env('APPLE_KEY_ID'),
+        // Ruta al archivo .p8 de la llave de "Sign in with Apple".
+        'private_key' => env('APPLE_PRIVATE_KEY_PATH'),
+        // Bundle ID de la app iOS (y el Services ID si Android usa el flujo web).
+        'app_client_ids' => env('APPLE_APP_CLIENT_IDS'),
+    ],
+
 ];

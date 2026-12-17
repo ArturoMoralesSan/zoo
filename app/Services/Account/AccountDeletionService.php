@@ -37,10 +37,13 @@ class AccountDeletionService
             $user->quizAttempts()->delete();
             $user->pointMovements()->delete();
             $user->rewardRedemptions()->delete();
+            // Solicitudes de envío del diploma: solo son la dirección, no hay registro fiscal.
+            $user->diplomaShipments()->delete();
 
             // Accesos: tokens de la app, passkeys, sesiones web y enlaces de recuperación.
             $user->tokens()->delete();
             $user->passkeys()->delete();
+            $user->socialAccounts()->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
 

@@ -57,3 +57,49 @@ Devuelve `application/pdf` como adjunto (`diploma-zoologico.pdf`) con el nombre 
 ## App (hecho)
 
 Panel → Mi cuenta muestra "Reclamar mi diploma" solo con `enabled` y `eligible`; descarga el PDF con el token Bearer y abre el menú de compartir (ver, guardar o enviar).
+
+## Envío a domicilio (backend hecho, app pendiente)
+
+El zoológico también puede enviar el diploma impreso. La dirección vive en el perfil y es opcional.
+
+**Dirección en el perfil.** `address` (texto, máx. 255: calle, número, colonia) y `postal_code`
+(5 dígitos, error "El código postal debe tener 5 dígitos.") se aceptan, opcionales, en
+`POST /api/register`, `POST /api/auth/{google|apple}` (solo al crear la cuenta) y `PUT /api/profile`.
+En `PUT /api/profile`, si no se mandan se conserva lo guardado; mandarlos en `null` los borra.
+`GET /api/profile` los devuelve en `user.profile.address` y `user.profile.postal_code`.
+
+**Estado.** `GET /api/diploma` agrega `data.shipping`:
+
+```json
+{
+  "address_complete": true,
+  "can_request": false,
+  "request": {
+    "id": 3, "status": "pending", "address": "Av. Reforma 10", "postal_code": "06000",
+    "requested_at": "2026-12-17T10:00:00-06:00", "shipped_at": null, "tracking_number": null
+  }
+}
+```
+
+- `can_request`: elegible, con dirección y código postal, y sin un envío pendiente o hecho.
+- `request`: el envío vigente (`pending` o `shipped`), o `null`. Uno cancelado en el panel no
+  aparece y permite pedir otro.
+
+**Pedirlo.** `POST /api/diploma/shipping` (`api.diploma.shipping`, throttle 5/min, sin cuerpo).
+Copia nombre, dirección, código postal, ciudad y teléfono del perfil; cambiar el perfil después no
+cambia el envío. Responde 201 con el mismo `data` que `GET /api/diploma`.
+
+| HTTP | `reason` | Cuándo |
+| --- | --- | --- |
+| 404 | `disabled` | El zoológico desactivó el diploma. |
+| 403 | `not_eligible` | Aún no cumple ninguna condición. |
+| 422 | `address_required` | Faltan dirección o código postal en el perfil: llévalo a editar perfil. |
+| 409 | `already_requested` | Ya tiene un envío pendiente o hecho. |
+
+Sugerencia para la app: junto a "Reclamar mi diploma", mostrar "Recibirlo en casa" cuando
+`eligible`; si `!address_complete`, pedir la dirección (PUT /api/profile) antes de enviar; si hay
+`request`, mostrar "Pendiente de envío" o "Enviado" con la guía.
+
+**Panel.** Gamificación → Envíos de diplomas (`diploma-shipments.view|edit`, solo admin): lista con
+filtros, abre el PDF de ese visitante para imprimirlo y cambia el estado (pendiente, enviado,
+cancelado) con número de guía y notas internas. Borrar la cuenta borra sus envíos.
