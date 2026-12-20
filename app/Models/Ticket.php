@@ -5,7 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $used_at
+ */
 class Ticket extends Model
 {
     use HasFactory;
@@ -27,6 +31,9 @@ class Ticket extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<TicketOrder, $this>
+     */
     public function order(): BelongsTo
     {
         return $this->belongsTo(
@@ -35,6 +42,9 @@ class Ticket extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<TicketOrderItem, $this>
+     */
     public function orderItem(): BelongsTo
     {
         return $this->belongsTo(
@@ -43,11 +53,17 @@ class Ticket extends Model
         );
     }
 
+    /**
+     * @return BelongsTo<TicketType, $this>
+     */
     public function ticketType(): BelongsTo
     {
         return $this->belongsTo(TicketType::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function validatedBy(): BelongsTo
     {
         return $this->belongsTo(

@@ -146,6 +146,18 @@ class ZooDeckValidationTest extends TestCase
         return $card;
     }
 
+    public function test_a_ticket_used_at_the_gate_counts_only_that_day(): void
+    {
+        $this->enforce(ticketSales: true);
+        $this->buyTicket(paidAt: '-1 day');
+
+        Ticket::query()->update(['status' => 'used', 'used_at' => now()]);
+        $this->scan(coordinates: self::INSIDE)->assertOk();
+
+        Ticket::query()->update(['used_at' => now()->subDay()]);
+        $this->scan(coordinates: self::INSIDE)->assertJsonPath('data.reason', 'no_ticket');
+    }
+
     private function buyTicket(string $status = 'paid', ?string $paidAt = 'now'): void
     {
         $type = TicketType::create(['name' => 'General', 'price' => 50]);

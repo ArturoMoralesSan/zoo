@@ -31,6 +31,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        // Vendedor de boletos y encargado de accesos.
+        $ticketOffice = Role::firstOrCreate([
+            'name' => 'taquilla',
+            'guard_name' => 'web',
+        ]);
+
         $visitor = Role::firstOrCreate([
             'name' => 'visitor',
             'guard_name' => 'web',
@@ -124,6 +130,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'ticket-orders.create',
             'ticket-orders.edit',
             'ticket-orders.delete',
+
+            // Control de acceso (quemar boletos; no se da a staff)
+            'tickets.validate',
 
             // Eventos
             'events.view',
@@ -296,5 +305,13 @@ class RolesAndPermissionsSeeder extends Seeder
         */
 
         $visitor->syncPermissions([]);
+
+        // Taquilla: vende boletos y los quema en los accesos.
+        $ticketOffice->syncPermissions([
+            'dashboard.view',
+            'ticket-orders.view',
+            'ticket-orders.create',
+            'tickets.validate',
+        ]);
     }
 }

@@ -176,6 +176,15 @@ class MenuSeeder extends Seeder
             'donations.view'
         );
 
+        $this->link(
+            $ticketOffice,
+            'Control de acceso',
+            'ScanLine',
+            5,
+            'admin.ticket-scanner.index',
+            'tickets.validate'
+        );
+
         /*
         |--------------------------------------------------------------------------
         | Gamificación

@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\SpeciesCreditController;
 use App\Http\Controllers\Admin\SpeciesImageOptimizationController;
 use App\Http\Controllers\Admin\SpeciesTagController;
 use App\Http\Controllers\Admin\TicketOrderController;
+use App\Http\Controllers\Admin\TicketScannerController;
 use App\Http\Controllers\Admin\TicketTypeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ZooZoneController;
@@ -333,6 +334,15 @@ Route::middleware(['auth', 'verified', 'panel'])
                 'update' => 'permission:payment-methods.edit',
                 'destroy' => 'permission:payment-methods.delete',
             ]);
+
+        // Quemador de boletos
+        Route::middleware('permission:tickets.validate')->group(function () {
+            Route::get('ticket-scanner', [TicketScannerController::class, 'index'])
+                ->name('ticket-scanner.index');
+            Route::post('ticket-scanner', [TicketScannerController::class, 'store'])
+                ->middleware('throttle:120,1')
+                ->name('ticket-scanner.store');
+        });
 
         Route::post('ticket-orders/user-by-qr', [TicketOrderController::class, 'userByQr'])
             ->name('ticket-orders.user-by-qr')

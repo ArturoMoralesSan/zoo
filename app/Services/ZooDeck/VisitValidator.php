@@ -42,20 +42,28 @@ class VisitValidator
     }
 
     /**
-     * Boleto activo de una orden pagada hoy, se exija o no para retar.
+     * Boleto para hoy, se exija o no para retar: sin usar de una orden pagada hoy, o
+     * usado hoy en un acceso (TicketGate), aunque se haya comprado antes.
      *
-     * Las órdenes no tienen fecha de visita ni hay registro en la entrada
-     * (`used_at` nunca se llena), así que el día de pago es el día de visita.
+     * Las órdenes no tienen fecha de visita: mientras el boleto no se use, el día de
+     * pago es el día de visita.
      */
     public function hasTicketForToday(User $user): bool
     {
         return Ticket::query()
-            ->where('status', 'active')
             ->whereHas('order', function ($query) use ($user) {
                 $query
                     ->where('user_id', $user->id)
-                    ->where('status', 'paid')
-                    ->whereDate('paid_at', today());
+                    ->where('status', 'paid');
+            })
+            ->where(function ($query) {
+                $query
+                    ->where(fn ($unused) => $unused
+                        ->where('status', 'active')
+                        ->whereHas('order', fn ($order) => $order->whereDate('paid_at', today())))
+                    ->orWhere(fn ($used) => $used
+                        ->where('status', 'used')
+                        ->whereDate('used_at', today()));
             })
             ->exists();
     }

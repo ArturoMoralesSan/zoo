@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\SpeciesController;
 use App\Http\Controllers\Api\TicketController;
+use App\Http\Controllers\Api\TicketScannerController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [
@@ -301,6 +302,18 @@ Route::middleware('auth:sanctum')->group(function () {
         TicketController::class,
         'myTickets',
     ])->name('api.tickets.index');
+
+    // Quemador de boletos: el permiso tickets.validate se revisa en ScanTicketRequest.
+    Route::get('/tickets/scanner', [
+        TicketScannerController::class,
+        'show',
+    ])->name('api.tickets.scanner');
+
+    Route::post('/tickets/scan', [
+        TicketScannerController::class,
+        'store',
+    ])->middleware('throttle:120,1')
+        ->name('api.tickets.scan');
 
     /*
     |--------------------------------------------------------------------------

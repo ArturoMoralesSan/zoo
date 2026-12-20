@@ -221,8 +221,8 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   `APP_ZOODECK_DEV=1` (`config('app.zoodeck_dev')`). Otherwise the endpoints return 404.
 - **Visit validations:** with `APP_ZOODECK_ENFORCE_VALIDATIONS=1`, `POST /api/duels` and
   `/submit` require `latitude`/`longitude` inside an active zone and, only while the app sells
-  tickets (`APP_TICKET_SALES_ENABLED=1`, `VisitValidator::ticketRequired()`), an active ticket from
-  an order paid today (there is no visit date and no gate check-in, `used_at` is never set).
+  tickets (`APP_TICKET_SALES_ENABLED=1`, `VisitValidator::ticketRequired()`), a ticket for
+  today: unused from an order paid today, or used today at a gate (there is no visit date).
   So turning ticket sales on also makes duels require a ticket; with sales off `no_ticket` is
   never returned, though the `ticket` field still reports whether the user has one.
   Refusals are `DuelException` with `data.reason` (`location_required` 422, `outside_zoo`
@@ -233,6 +233,12 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   Keep the map's `reason` order equal to the order `POST /duels` refuses in. All of them
   take an optional `accuracy` (GPS metres): a point that close to a zone's edge counts as
   inside, capped by `APP_ZOODECK_LOCATION_TOLERANCE` (30 m).
+- **Ticket scanner ("quemador"):** `Services/Tickets/TicketGate` is the only place that uses up a
+  ticket (`status` = `used`, `used_at`, `validated_by`), under a row lock so it gives access once. Panel:
+  Taquilla → Control de acceso (`admin.ticket-scanner.*`); app: `GET /api/tickets/scanner`
+  (`can_validate`) and `POST /api/tickets/scan`. Permission `tickets.validate` (admin and role
+  `taquilla`, not staff). Scanning sends `preview` (shows type, customer and the
+  rest of the sale); the staff then confirms, which uses it up. Refusals are `TicketScanException` with `data.reason`.
 - **Duel settings** come from the card or its rarity (`duel_settings_source`). Always
   read `effective_questions_per_duel`, `effective_retries` and
   `effective_cooldown_minutes` on `Card`.
