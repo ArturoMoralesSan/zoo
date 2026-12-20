@@ -10,6 +10,10 @@ Cómo se relaciona una identidad con un usuario (`Services/Auth/SocialLoginServi
 2. Si no, un usuario con el **mismo correo verificado** por el proveedor: se vincula.
 3. Si no, solo la app crea un visitante (sin contraseña). El panel nunca crea cuentas.
 
+La app usa el **flujo por el navegador** (abajo), con el mismo cliente web que el panel: no
+necesita cliente Android ni iOS en Google Cloud ni SDK nativo. `POST /api/auth/{provider}` con
+`id_token` sigue disponible para un SDK nativo, pero la app ya no lo usa.
+
 Las cuentas creadas así tienen `password` null: no entran con contraseña hasta que usan
 "¿Olvidaste tu contraseña?", y `DELETE /api/account` no les pide contraseña.
 
@@ -25,11 +29,34 @@ Cada lado se activa solo si su configuración está completa (`SocialProvider::e
 | `APPLE_CLIENT_ID` | Panel: Services ID |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_PATH` | Panel: llave `.p8` de Sign in with Apple (ruta absoluta o relativa al proyecto; nunca en `public/` ni en git) |
 
-URIs de redirección a registrar en Google Cloud y Apple Developer:
+`APP_MOBILE_SOCIAL_LOGIN_URL` (por defecto `zooapp://social-auth`) es a donde vuelve el flujo de
+la app.
+
+URIs de redirección a registrar en Google Cloud y Apple Developer (las mismas para panel y app):
 `APP_URL/auth/google/callback` y `APP_URL/auth/apple/callback` (Apple exige HTTPS y un dominio
 verificado, no sirve `localhost`).
 
-## App: `POST /api/auth/{google|apple}`
+## App por el navegador (la que usa la app)
+
+1. `GET /api/auth/providers` (pública): `{ google: bool, apple: bool }`, si el servidor tiene las
+   credenciales web de cada uno. La app solo muestra el botón con `true`.
+2. La app genera un `code_verifier` aleatorio (43–128 caracteres) y abre en el navegador del
+   sistema `APP_URL/auth/{provider}/app?code_challenge=<SHA-256 del verifier en base64url>` (PKCE
+   S256). Esa ruta y el callback van fuera de `guest`: en el navegador del teléfono puede haber
+   una sesión del panel abierta.
+3. Proveedor → `/auth/{provider}/callback` (el mismo del panel). En modo app no se abre sesión web
+   ni se exige `canUsePanel()`: se vincula la cuenta si existe y se redirige a
+   `zooapp://social-auth?code=<código>` (o `?error=<reason>`: `cancelled`, `email_required`,
+   `already_linked`, `invalid_token`, `provider_unavailable`).
+4. La app manda `POST /api/auth/exchange` con `code` y `code_verifier` (más `age_confirmed`, los
+   consentimientos, `address` y `postal_code` al crear). Responde igual que el endpoint de abajo.
+
+El código (`Services/Auth/SocialAppCodes`, caché) vale 10 minutos y sirve una vez; sin el verifier
+correcto no sirve y se anula, así que otra app que registre `zooapp://` y lea el enlace no gana
+nada. Si pide `age_confirmation_required`, **el código sigue valiendo** para el reintento. Vencido,
+ya usado o con otro verifier: 401 `code_expired`.
+
+## App con SDK nativo: `POST /api/auth/{google|apple}`
 
 Pública, `throttle:10,1`. Cuerpo:
 

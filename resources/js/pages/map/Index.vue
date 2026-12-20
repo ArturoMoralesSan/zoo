@@ -2000,8 +2000,9 @@ onBeforeUnmount(() => {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: white;
-    border: 3px solid var(--marker-color);
+    /* Los iconos de public/images/markers son blancos: necesitan fondo de color. */
+    background: var(--marker-color);
+    border: 3px solid white;
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: center;

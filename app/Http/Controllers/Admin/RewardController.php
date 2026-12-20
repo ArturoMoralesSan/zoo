@@ -3,14 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Reward\StoreRewardRequest;
+use App\Http\Requests\Admin\Reward\UpdateRewardRequest;
 use App\Models\Reward;
+use App\Support\UploadExtension;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class RewardController extends Controller
 {
+    private const IMAGE_DIRECTORY = 'rewards';
+
     public function index(Request $request): Response
     {
         $search = $request->input('search');
@@ -49,60 +57,20 @@ class RewardController extends Controller
         );
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRewardRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
+        $data = $request->safe()->except(['image']);
+        $file = $request->file('image');
 
-            'description' => [
-                'nullable',
-                'string',
-            ],
+        if ($file instanceof UploadedFile) {
+            $data['image'] = $this->storeImage($file);
+        }
 
-            'points' => [
-                'required',
-                'integer',
-                'gt:0',
-            ],
+        Reward::create($data);
 
-            'stock' => [
-                'required',
-                'integer',
-                'min:0',
-            ],
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Recompensa creada correctamente.']);
 
-            // Canjes por usuario; vacío = sin límite.
-            'max_per_user' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:1000',
-            ],
-
-            'image' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'is_active' => [
-                'required',
-                'boolean',
-            ],
-        ]);
-
-        Reward::create($validated);
-
-        return redirect()
-            ->route('admin.rewards.index')
-            ->with(
-                'success',
-                'Recompensa creada correctamente.'
-            );
+        return to_route('admin.rewards.index');
     }
 
     public function edit(Reward $reward): Response
@@ -115,62 +83,28 @@ class RewardController extends Controller
         );
     }
 
-    public function update(
-        Request $request,
-        Reward $reward
-    ): RedirectResponse {
-        $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
+    public function update(UpdateRewardRequest $request, Reward $reward): RedirectResponse
+    {
+        $data = $request->safe()->except(['image', 'remove_image']);
+        $oldImage = $reward->image;
+        $file = $request->file('image');
 
-            'description' => [
-                'nullable',
-                'string',
-            ],
+        if ($file instanceof UploadedFile) {
+            $data['image'] = $this->storeImage($file);
+        } elseif ($request->boolean('remove_image')) {
+            $data['image'] = null;
+        }
 
-            'points' => [
-                'required',
-                'integer',
-                'gt:0',
-            ],
+        $reward->update($data);
 
-            'stock' => [
-                'required',
-                'integer',
-                'min:0',
-            ],
+        // El archivo anterior se borra solo cuando la fila ya no apunta a él.
+        if ($oldImage !== $reward->image) {
+            $this->deleteImage($oldImage);
+        }
 
-            // Canjes por usuario; vacío = sin límite.
-            'max_per_user' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'max:1000',
-            ],
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Recompensa actualizada correctamente.']);
 
-            'image' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-
-            'is_active' => [
-                'required',
-                'boolean',
-            ],
-        ]);
-
-        $reward->update($validated);
-
-        return redirect()
-            ->route('admin.rewards.index')
-            ->with(
-                'success',
-                'Recompensa actualizada correctamente.'
-            );
+        return to_route('admin.rewards.index');
     }
 
     public function destroy(
@@ -184,6 +118,7 @@ class RewardController extends Controller
         }
 
         $reward->delete();
+        $this->deleteImage($reward->image);
 
         return redirect()
             ->route('admin.rewards.index')
@@ -191,5 +126,23 @@ class RewardController extends Controller
                 'success',
                 'Recompensa eliminada correctamente.'
             );
+    }
+
+    private function storeImage(UploadedFile $file): string
+    {
+        $filename = Str::uuid().'.'.UploadExtension::for($file, attribute: 'image');
+
+        return (string) $file->storeAs(self::IMAGE_DIRECTORY, $filename, 'public');
+    }
+
+    /**
+     * Antes la ruta se escribía a mano y podía apuntar a un archivo de otra
+     * sección (una tarjeta, una especie): esos no se borran.
+     */
+    private function deleteImage(?string $path): void
+    {
+        if ($path && str_starts_with($path, self::IMAGE_DIRECTORY.'/')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

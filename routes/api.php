@@ -36,6 +36,14 @@ Route::post('/auth/{provider}', [
     ->middleware('throttle:10,1')
     ->name('api.auth.social');
 
+// Login con Google o Apple por el navegador: qué proveedores hay y el cambio del
+// código de un solo uso por el token.
+Route::get('/auth/providers', [SocialAuthController::class, 'providers'])
+    ->name('api.auth.providers');
+Route::post('/auth/exchange', [SocialAuthController::class, 'exchange'])
+    ->middleware('throttle:10,1')
+    ->name('api.auth.exchange');
+
 // Pública: quien olvidó su contraseña no tiene token. El cambio se hace en la web.
 Route::post('/password/forgot', [
     PasswordResetController::class,

@@ -327,8 +327,10 @@ form request, toast, `middlewareFor`). Do not start from cards, species or map-p
   sessions. The done page (`auth/PasswordResetDone`) points to the panel or the app by account type.
   **Google/Apple sign-in** (`docs/social-login.md`): the server verifies every `id_token` itself
   (`Services/Auth/SocialTokenVerifier`, firebase/php-jwt, no Socialite). `SocialLoginService` finds a
-  `SocialAccount` by `sub`, else links the user with the same *verified* email; only
-  `POST /api/auth/{provider}` creates accounts (visitors, `age_confirmed` required, `password` null,
+  `SocialAccount` by `sub`, else links the user with the same *verified* email. The app signs in
+  through the browser with the panel's web client (`GET /auth/{provider}/app` with a PKCE
+  challenge → callback → `zooapp://social-auth?code=…` → `POST /api/auth/exchange`, codes in
+  `SocialAppCodes`); only the API (`/api/auth/exchange` or `POST /api/auth/{provider}`) creates accounts (visitors, `age_confirmed` required, `password` null,
   so `users.password` is nullable and `User::hasPassword()` gates the delete-account password). The
   panel flow (`Auth/SocialLoginController`) never creates accounts, requires `canUsePanel()`, keeps
   2FA, and stores `state` in cache because Apple returns by cross-site POST (CSRF-exempt).

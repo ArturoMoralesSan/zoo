@@ -1,19 +1,11 @@
-
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import {
-    FilterX,
-    KeyRound,
-    Plus,
-    ShieldCheck,
-} from 'lucide-vue-next';
-import Swal from 'sweetalert2';
+import { FilterX, KeyRound, Plus, ShieldCheck } from 'lucide-vue-next';
 import { ref } from 'vue';
 
-import admin from '@/routes/admin';
-import PageHeader from '@/components/admin/PageHeader.vue';
 import DataTable from '@/components/admin/DataTable.vue';
-import TableActions from '@/components/admin/TableActions.vue';
+import PageHeader from '@/components/admin/PageHeader.vue';
+import admin from '@/routes/admin';
 
 interface Permission {
     id: number;
@@ -76,29 +68,6 @@ const clearFilters = () => {
     );
 };
 
-const deletePermission = (permission: Permission) => {
-    Swal.fire({
-        title: '¿Eliminar permiso?',
-        text: `Se eliminará el permiso "${permission.name}". Esta acción no se puede deshacer.`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, eliminar',
-        cancelButtonText: 'Cancelar',
-        reverseButtons: true,
-        confirmButtonColor: '#187744',
-        cancelButtonColor: '#84958a',
-    }).then((result) => {
-        if (result.isConfirmed) {
-            router.delete(
-                admin.permissions.destroy(permission.id).url,
-                {
-                    preserveScroll: true,
-                },
-            );
-        }
-    });
-};
-
 const moduleOf = (name: string) => {
     return name.split('.')[0] ?? name;
 };
@@ -143,7 +112,7 @@ defineOptions({
             v-model:search="search"
             :pagination="permissions"
             :is-empty="permissions.data.length === 0"
-            :empty-colspan="5"
+            :empty-colspan="4"
             search-placeholder="Buscar permiso..."
             :has-filters="hasFilters()"
             @search="submitSearch"
@@ -166,11 +135,9 @@ defineOptions({
                             'Módulo',
                             'Acción',
                             'Guard',
-                            'Acciones',
                         ]"
                         :key="heading"
-                        class="border-b border-[#dce7df] bg-[#edf4ef] px-5 py-3.5 text-left text-xs font-bold uppercase tracking-wide text-[#435d4c] sm:px-6"
-                        :class="heading === 'Acciones' ? 'text-right' : ''"
+                        class="border-b border-[#dce7df] bg-[#edf4ef] px-5 py-3.5 text-left text-xs font-bold tracking-wide text-[#435d4c] uppercase sm:px-6"
                     >
                         {{ heading }}
                     </th>
@@ -223,12 +190,9 @@ defineOptions({
                     </td>
 
                     <!-- Guard -->
-                    <td class="whitespace-nowrap px-5 py-4 sm:px-6">
+                    <td class="px-5 py-4 whitespace-nowrap sm:px-6">
                         <div class="flex items-center gap-2">
-                            <ShieldCheck
-                                :size="16"
-                                class="text-[#718477]"
-                            />
+                            <ShieldCheck :size="16" class="text-[#718477]" />
 
                             <span
                                 class="inline-flex rounded-full border border-[#dce7df] bg-[#f7faf8] px-2.5 py-1 text-xs font-medium text-[#435d4c]"
@@ -237,13 +201,6 @@ defineOptions({
                             </span>
                         </div>
                     </td>
-
-                    <!-- Acciones -->
-                    <TableActions
-                        :edit-url="admin.permissions.edit(permission.id).url"
-                        item-name="permiso"
-                        @delete="deletePermission(permission)"
-                    />
                 </tr>
             </template>
 

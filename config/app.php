@@ -143,6 +143,14 @@ return [
     'mobile_password_reset_url' => env('APP_MOBILE_PASSWORD_RESET_URL', 'zooapp://login?passwordReset=1'),
 
     /*
+    | A donde vuelve el login con Google o Apple que la app abre en el navegador:
+    | recibe ?code=… (de un solo uso) o ?error=<reason>. La app lo cambia por su
+    | token en POST /api/auth/exchange.
+    */
+
+    'mobile_social_login_url' => env('APP_MOBILE_SOCIAL_LOGIN_URL', 'zooapp://social-auth'),
+
+    /*
     |--------------------------------------------------------------------------
     | Validaciones de visita de ZooDeck
     |--------------------------------------------------------------------------

@@ -92,16 +92,24 @@ Route::middleware('guest:web')->group(function () {
         ->name('password.update');
     Route::get('/reset-password/done', [PasswordResetCodeController::class, 'done'])->name('password.done');
 
-    // Panel con Google o Apple. Apple vuelve por POST (form_post): sin CSRF, lo cubre el state.
+    // Panel con Google o Apple.
     Route::get('/auth/{provider}/redirect', [SocialLoginController::class, 'redirect'])
         ->whereIn('provider', ['google', 'apple'])
         ->middleware('throttle:10,1')
         ->name('auth.social.redirect');
-    Route::match(['get', 'post'], '/auth/{provider}/callback', [SocialLoginController::class, 'callback'])
-        ->whereIn('provider', ['google', 'apple'])
-        ->middleware('throttle:10,1')
-        ->name('auth.social.callback');
 });
+
+// La app abre este en el navegador del teléfono, donde puede haber una sesión del
+// panel abierta: por eso este y el callback van fuera de guest.
+Route::get('/auth/{provider}/app', [SocialLoginController::class, 'app'])
+    ->whereIn('provider', ['google', 'apple'])
+    ->middleware('throttle:20,1')
+    ->name('auth.social.app');
+// Apple vuelve por POST (form_post): sin CSRF, lo cubre el state.
+Route::match(['get', 'post'], '/auth/{provider}/callback', [SocialLoginController::class, 'callback'])
+    ->whereIn('provider', ['google', 'apple'])
+    ->middleware('throttle:20,1')
+    ->name('auth.social.callback');
 /*
 |--------------------------------------------------------------------------
 | Admin
@@ -149,15 +157,11 @@ Route::middleware(['auth', 'verified', 'panel'])
             ]);
 
         // Permisos
+        // Sin editar ni borrar: el código comprueba los permisos por su nombre.
         Route::resource('permissions', PermissionController::class)
-            ->middleware([
-                'index' => 'permission:permissions.view',
-                'create' => 'permission:permissions.create',
-                'store' => 'permission:permissions.create',
-                'edit' => 'permission:permissions.edit',
-                'update' => 'permission:permissions.edit',
-                'destroy' => 'permission:permissions.delete',
-            ]);
+            ->only(['index', 'create', 'store'])
+            ->middlewareFor('index', 'permission:permissions.view')
+            ->middlewareFor(['create', 'store'], 'permission:permissions.create');
 
         // Levels
         Route::resource('levels', LevelController::class)

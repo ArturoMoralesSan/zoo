@@ -8,12 +8,15 @@ import {
     Save,
     ToggleLeft,
 } from 'lucide-vue-next';
+import { ref } from 'vue';
 
 import ActiveSwitch from '@/components/admin/ActiveSwitch.vue';
 import AdminButton from '@/components/admin/AdminButton.vue';
 import AdminCard from '@/components/admin/AdminCard.vue';
 import CancelButton from '@/components/admin/CancelButton.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
+import RewardImageField from '@/components/admin/rewards/RewardImageField.vue';
+import { optimizeImage, REWARD_IMAGE_PROFILE } from '@/lib/imageOptimize';
 import admin from '@/routes/admin';
 
 interface Reward {
@@ -37,12 +40,33 @@ const form = useForm({
     stock: props.reward.stock,
     max_per_user: props.reward.max_per_user,
     description: props.reward.description ?? '',
-    image: props.reward.image ?? '',
+    image: null as File | null,
+    remove_image: false,
     is_active: props.reward.is_active,
 });
 
-const submit = (): void => {
-    form.put(admin.rewards.update(props.reward.id).url);
+// Comprimir tarda un momento: evita un segundo envío mientras tanto.
+const preparing = ref(false);
+
+const submit = async (): Promise<void> => {
+    if (preparing.value || form.processing) {
+        return;
+    }
+
+    preparing.value = true;
+
+    try {
+        const image = form.image
+            ? await optimizeImage(form.image, REWARD_IMAGE_PROFILE)
+            : null;
+
+        form.transform((data) => ({ ...data, image, _method: 'put' })).post(
+            admin.rewards.update(props.reward.id).url,
+            { forceFormData: true },
+        );
+    } finally {
+        preparing.value = false;
+    }
 };
 </script>
 
@@ -205,34 +229,18 @@ const submit = (): void => {
             <!-- Imagen -->
             <AdminCard
                 title="Imagen de la recompensa"
-                description="Actualiza la ruta de la imagen asociada a esta recompensa."
+                description="Actualiza la imagen que identifica visualmente la recompensa."
                 :icon="Image"
             >
                 <div class="form-grid">
-                    <div class="form-field form-field-full">
-                        <label for="image" class="form-label">
-                            Ruta de la imagen
-                        </label>
-
-                        <input
-                            id="image"
-                            v-model="form.image"
-                            type="text"
-                            placeholder="rewards/entrada-gratis.jpg"
-                            class="form-input"
-                            :class="{
-                                'form-input-error': form.errors.image,
-                            }"
+                    <div class="form-field-full">
+                        <RewardImageField
+                            v-model:file="form.image"
+                            v-model:remove="form.remove_image"
+                            :current-path="reward.image"
+                            :alt="reward.name"
+                            :error="form.errors.image"
                         />
-
-                        <p class="form-help">
-                            Introduce la ruta de la imagen asociada a la
-                            recompensa.
-                        </p>
-
-                        <p v-if="form.errors.image" class="form-error">
-                            {{ form.errors.image }}
-                        </p>
                     </div>
                 </div>
             </AdminCard>
@@ -282,7 +290,7 @@ const submit = (): void => {
                     type="submit"
                     variant="primary"
                     :icon="Save"
-                    :loading="form.processing"
+                    :loading="preparing || form.processing"
                     loading-text="Guardando..."
                 >
                     Guardar cambios

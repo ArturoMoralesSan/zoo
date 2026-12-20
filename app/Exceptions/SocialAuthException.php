@@ -66,6 +66,11 @@ class SocialAuthException extends Exception
         return new self('Tu cuenta ya tiene otra cuenta de este proveedor vinculada.', 409, 'already_linked');
     }
 
+    public static function codeExpired(): self
+    {
+        return new self('El inicio de sesión venció. Inténtalo de nuevo.', 401, 'code_expired');
+    }
+
     public function reason(): string
     {
         return $this->reason;

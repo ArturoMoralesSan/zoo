@@ -6,6 +6,7 @@ use App\Enums\SocialProvider;
 use App\Exceptions\SocialAuthException;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\SocialAppCodes;
 use App\Services\Auth\SocialLoginService;
 use App\Services\Auth\SocialOAuthClient;
 use App\Services\Auth\SocialTokenVerifier;
@@ -16,8 +17,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Inicio de sesión del panel con Google o Apple. Solo entra el personal que ya
- * tiene cuenta (vinculada o con el mismo correo verificado); nunca crea cuentas.
+ * Inicio de sesión con Google o Apple por el navegador.
+ *
+ * Panel: solo entra el personal que ya tiene cuenta (vinculada o con el mismo correo
+ * verificado); nunca crea cuentas. App (`/auth/{provider}/app`): mismo flujo con el
+ * cliente web, pero al volver no abre sesión web; regresa a la app con un código de
+ * un solo uso (SocialAppCodes) que la app canjea en POST /api/auth/exchange.
  */
 class SocialLoginController extends Controller
 {
@@ -42,12 +47,35 @@ class SocialLoginController extends Controller
         return redirect()->away($client->authorizeUrl($provider, $this->callbackUrl($provider), $state, $nonce));
     }
 
+    /**
+     * Lo abre la app en el navegador del teléfono, con el `code_challenge` de PKCE.
+     */
+    public function app(Request $request, string $provider, SocialOAuthClient $client): RedirectResponse
+    {
+        $provider = $this->enabledProvider($provider);
+        $challenge = (string) $request->query('code_challenge');
+
+        abort_unless(preg_match(SocialAppCodes::CHALLENGE_PATTERN, $challenge) === 1, 400);
+
+        $state = Str::random(40);
+        $nonce = Str::random(40);
+
+        Cache::put($this->stateKey($state), [
+            'provider' => $provider->value,
+            'nonce' => $nonce,
+            'app_challenge' => $challenge,
+        ], now()->addMinutes(self::STATE_TTL_MINUTES));
+
+        return redirect()->away($client->authorizeUrl($provider, $this->callbackUrl($provider), $state, $nonce));
+    }
+
     public function callback(
         Request $request,
         string $provider,
         SocialOAuthClient $client,
         SocialTokenVerifier $verifier,
         SocialLoginService $service,
+        SocialAppCodes $codes,
     ): RedirectResponse {
         $provider = $this->enabledProvider($provider);
 
@@ -57,8 +85,12 @@ class SocialLoginController extends Controller
             return $this->fail('La solicitud de inicio de sesión venció. Inténtalo de nuevo.');
         }
 
+        $appChallenge = $state['app_challenge'] ?? null;
+
         if ($request->filled('error') || ! $request->filled('code')) {
-            return $this->fail('Se canceló el inicio de sesión con '.$provider->label().'.');
+            return $appChallenge
+                ? $this->returnToApp(['error' => 'cancelled'])
+                : $this->fail('Se canceló el inicio de sesión con '.$provider->label().'.');
         }
 
         try {
@@ -71,13 +103,24 @@ class SocialLoginController extends Controller
                 $state['nonce'],
             );
 
+            if ($appChallenge) {
+                $user = $service->findUser($identity);
+
+                // Sin cuenta ni correo verificado no se podrá crear: se avisa ya.
+                if (! $user && ! $identity->verifiedEmail()) {
+                    throw SocialAuthException::emailRequired();
+                }
+
+                return $this->returnToApp(['code' => $codes->issue($appChallenge, $identity, $user?->getKey())]);
+            }
+
             $user = $service->findUser($identity) ?? throw SocialAuthException::accountNotFound();
 
             if (! $user->canUsePanel()) {
                 throw SocialAuthException::noPanelAccess();
             }
         } catch (SocialAuthException $e) {
-            return $this->fail($e->getMessage());
+            return $appChallenge ? $this->returnToApp(['error' => $e->reason()]) : $this->fail($e->getMessage());
         }
 
         return $this->login($request, $user, (bool) $state['remember']);
@@ -102,6 +145,16 @@ class SocialLoginController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('admin.dashboard'));
+    }
+
+    /**
+     * Redirección al esquema de la app: el navegador la entrega a la app, que cierra la pestaña.
+     *
+     * @param  array<string, string>  $query
+     */
+    private function returnToApp(array $query): RedirectResponse
+    {
+        return redirect()->away(config('app.mobile_social_login_url').'?'.http_build_query($query));
     }
 
     private function fail(string $message): RedirectResponse

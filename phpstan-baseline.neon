@@ -301,18 +301,6 @@ parameters:
 			path: app/Http/Controllers/Admin/PermissionController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\PermissionController\:\:destroy\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/PermissionController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\PermissionController\:\:edit\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/PermissionController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\PermissionController\:\:index\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -320,12 +308,6 @@ parameters:
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Admin\\PermissionController\:\:store\(\) has no return type specified\.$#'
-			identifier: missingType.return
-			count: 1
-			path: app/Http/Controllers/Admin/PermissionController.php
-
-		-
-			message: '#^Method App\\Http\\Controllers\\Admin\\PermissionController\:\:update\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
 			path: app/Http/Controllers/Admin/PermissionController.php

@@ -8,12 +8,15 @@ import {
     Save,
     ToggleLeft,
 } from 'lucide-vue-next';
+import { ref } from 'vue';
 
 import ActiveSwitch from '@/components/admin/ActiveSwitch.vue';
 import AdminButton from '@/components/admin/AdminButton.vue';
 import AdminCard from '@/components/admin/AdminCard.vue';
 import CancelButton from '@/components/admin/CancelButton.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
+import RewardImageField from '@/components/admin/rewards/RewardImageField.vue';
+import { optimizeImage, REWARD_IMAGE_PROFILE } from '@/lib/imageOptimize';
 import admin from '@/routes/admin';
 
 const form = useForm({
@@ -22,12 +25,32 @@ const form = useForm({
     points: 50,
     stock: 0,
     max_per_user: 1 as number | null,
-    image: '',
+    image: null as File | null,
     is_active: true,
 });
 
-const submit = (): void => {
-    form.post(admin.rewards.store().url);
+// Comprimir tarda un momento: evita un segundo envío mientras tanto.
+const preparing = ref(false);
+
+const submit = async (): Promise<void> => {
+    if (preparing.value || form.processing) {
+        return;
+    }
+
+    preparing.value = true;
+
+    try {
+        const image = form.image
+            ? await optimizeImage(form.image, REWARD_IMAGE_PROFILE)
+            : null;
+
+        form.transform((data) => ({ ...data, image })).post(
+            admin.rewards.store().url,
+            { forceFormData: true },
+        );
+    } finally {
+        preparing.value = false;
+    }
 };
 
 defineOptions({
@@ -223,29 +246,11 @@ defineOptions({
                 :icon="Image"
             >
                 <div class="form-grid">
-                    <div class="form-field form-field-full">
-                        <label for="image" class="form-label">
-                            Ruta de la imagen
-                        </label>
-
-                        <input
-                            id="image"
-                            v-model="form.image"
-                            type="text"
-                            class="form-input"
-                            :class="{ 'form-input-error': form.errors.image }"
-                            placeholder="Ej. rewards/entrada-gratis.jpg"
-                            autocomplete="off"
+                    <div class="form-field-full">
+                        <RewardImageField
+                            v-model:file="form.image"
+                            :error="form.errors.image"
                         />
-
-                        <p v-if="form.errors.image" class="form-error">
-                            {{ form.errors.image }}
-                        </p>
-
-                        <p v-else class="form-help">
-                            Introduce la ruta de la imagen asociada a la
-                            recompensa.
-                        </p>
                     </div>
                 </div>
             </AdminCard>
@@ -295,7 +300,7 @@ defineOptions({
                     type="submit"
                     variant="primary"
                     :icon="Save"
-                    :loading="form.processing"
+                    :loading="preparing || form.processing"
                     loading-text="Guardando..."
                 >
                     Guardar recompensa

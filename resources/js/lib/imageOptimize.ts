@@ -36,6 +36,15 @@ export const SPECIES_IMAGE_PROFILES: Record<SpeciesImageKind, ImageProfile> =
     speciesProfiles;
 
 /**
+ * Recompensas: recorte libre. Solo la usa el panel, sin perfil en el servidor.
+ */
+export const REWARD_IMAGE_PROFILE: ImageProfile = {
+    maxWidth: 1200,
+    maxHeight: 1200,
+    quality: 85,
+};
+
+/**
  * Tamaño final conservando la proporción. Nunca agranda.
  */
 export const targetSize = (

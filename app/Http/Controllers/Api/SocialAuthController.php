@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Enums\SocialProvider;
 use App\Exceptions\SocialAuthException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\SocialExchangeRequest;
 use App\Http\Requests\Api\SocialLoginRequest;
+use App\Models\User;
+use App\Services\Auth\SocialAppCodes;
+use App\Services\Auth\SocialIdentity;
 use App\Services\Auth\SocialLoginService;
 use App\Services\Auth\SocialTokenVerifier;
 use Illuminate\Http\JsonResponse;
@@ -50,27 +54,86 @@ class SocialAuthController extends Controller
         );
 
         $user = $service->findUser($identity);
-        $created = false;
+        $created = $user === null;
+        $user ??= $this->registerVisitor($request, $service, $identity);
 
-        if (! $user) {
-            if (! $identity->verifiedEmail()) {
-                throw SocialAuthException::emailRequired();
-            }
+        return $this->respond($user, $created);
+    }
 
-            if (! $request->boolean('age_confirmed')) {
-                throw SocialAuthException::ageConfirmationRequired();
-            }
+    /**
+     * Proveedores disponibles por el navegador
+     *
+     * Pública. Indica qué botones mostrar en la app: `true` si el servidor tiene las
+     * credenciales para iniciar sesión con ese proveedor desde el navegador
+     * (`GET /auth/{provider}/app`).
+     *
+     * @unauthenticated
+     */
+    public function providers(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => collect(SocialProvider::cases())
+                ->mapWithKeys(fn (SocialProvider $provider) => [$provider->value => $provider->enabledForPanel()]),
+        ]);
+    }
 
-            $user = $service->registerVisitor($identity, $request->only([
-                'name',
-                'marketing_consent',
-                'statistics_consent',
-                'address',
-                'postal_code',
-            ]));
-            $created = true;
+    /**
+     * Canjear el código del login por el navegador
+     *
+     * Flujo sin SDK nativo: la app genera un `code_verifier` aleatorio y abre en el navegador
+     * `GET /auth/{provider}/app?code_challenge=<SHA-256 en base64url del verifier>`. Tras
+     * elegir la cuenta, el servidor vuelve a `zooapp://social-auth?code=…` (o `?error=<reason>`)
+     * y la app manda aquí el `code` con su `code_verifier`. El código vale 10 minutos y sirve
+     * una vez; un verifier equivocado lo anula.
+     *
+     * Responde igual que `POST /auth/{provider}`: entra, vincula por correo verificado o crea
+     * un visitante. Para crearlo hace falta `age_confirmed`; sin él responde 422 con
+     * `data.reason = age_confirmation_required` y **el código sigue valiendo**: la app muestra
+     * la pantalla de edad y consentimientos y lo reenvía. Código vencido, ya usado o con otro
+     * verifier: 401 `code_expired`.
+     *
+     * @unauthenticated
+     */
+    public function exchange(SocialExchangeRequest $request, SocialAppCodes $codes, SocialLoginService $service): JsonResponse
+    {
+        [$user, $created] = $codes->redeem(
+            $request->string('code')->toString(),
+            $request->string('code_verifier')->toString(),
+            function (SocialIdentity $identity, ?int $userId) use ($request, $service): array {
+                // La cuenta pudo crearse o borrarse mientras la app pedía la edad.
+                $user = ($userId ? User::find($userId) : null) ?? $service->findUser($identity);
+
+                return $user
+                    ? [$user, false]
+                    : [$this->registerVisitor($request, $service, $identity), true];
+            },
+        );
+
+        return $this->respond($user, $created);
+    }
+
+    private function registerVisitor(SocialLoginRequest|SocialExchangeRequest $request, SocialLoginService $service, SocialIdentity $identity): User
+    {
+        if (! $identity->verifiedEmail()) {
+            throw SocialAuthException::emailRequired();
         }
 
+        if (! $request->boolean('age_confirmed')) {
+            throw SocialAuthException::ageConfirmationRequired();
+        }
+
+        return $service->registerVisitor($identity, $request->only([
+            'name',
+            'marketing_consent',
+            'statistics_consent',
+            'address',
+            'postal_code',
+        ]));
+    }
+
+    private function respond(User $user, bool $created): JsonResponse
+    {
         $token = $user->createToken('zooapp')->plainTextToken;
 
         return response()->json([
