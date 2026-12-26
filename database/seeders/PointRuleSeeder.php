@@ -13,7 +13,7 @@ class PointRuleSeeder extends Seeder
         PointRule::updateOrCreate(
             ['type' => 'ticket_purchase'],
             [
-                'name' => 'Compra de boleto',
+                'name' => 'Compra de boleto en taquilla',
                 'points' => 10,
                 'description' => 'Puntos obtenidos por cada boleto de entrada comprado.',
                 'is_active' => true,
@@ -37,7 +37,7 @@ class PointRuleSeeder extends Seeder
         PointRule::updateOrCreate(
             ['type' => 'donation'],
             [
-                'name' => 'Donación',
+                'name' => 'Donación en el zoológico',
                 'points' => 5,
                 'description' => 'Puntos obtenidos por realizar una donación al zoológico.',
                 'is_active' => true,

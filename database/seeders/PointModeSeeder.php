@@ -31,7 +31,7 @@ class PointModeSeeder extends Seeder
             'name' => 'Navidad',
             'description' => 'Para diciembre y vacaciones de invierno. Impulsa visitas familiares y donaciones: más puntos por boleto, por donar y por capturas comunes y raras.',
             'public_title' => '¡Feliz Navidad en el zoológico!',
-            'public_message' => 'Regala una visita: cada boleto da el doble de puntos. Las cartas comunes y raras también dan más, y cada donación para el cuidado de los animales suma el doble.',
+            'public_message' => 'Regala una visita: cada compra de boletos en taquilla da el doble de puntos si muestras tu código QR. Las cartas comunes y raras también dan más, y las donaciones en el zoológico desde $50 suman el doble.',
             'icon' => 'pine-tree',
             'color' => 'rojo-navideno',
             'rules' => [
@@ -59,7 +59,7 @@ class PointModeSeeder extends Seeder
             'name' => 'Semana de las tortugas marinas',
             'description' => 'Campaña de conservación alrededor del 16 de junio (Día Mundial de las Tortugas Marinas). Premia donaciones y charlas sobre conservación.',
             'public_title' => 'Semana de las tortugas marinas',
-            'public_message' => 'Ayúdanos a proteger a las tortugas marinas: cada donación da el triple de puntos y las charlas de conservación valen el doble. Las cartas raras también dan un poco más.',
+            'public_message' => 'Ayúdanos a proteger a las tortugas marinas: cada donación en el zoológico desde $50 da el triple de puntos si muestras tu código QR, y las charlas de conservación valen el doble. Las cartas raras también dan un poco más.',
             'icon' => 'turtle',
             'color' => 'turquesa',
             'rules' => [
@@ -72,7 +72,7 @@ class PointModeSeeder extends Seeder
             'name' => 'Vacaciones de verano',
             'description' => 'Para julio y agosto. Pensado para visitantes nuevos: más puntos por boleto y por las capturas comunes y raras, sin tocar las cartas difíciles.',
             'public_title' => '¡Vacaciones de verano!',
-            'public_message' => 'Ven a explorar el zoológico estas vacaciones: los boletos dan más puntos y las cartas comunes y raras también. Es un buen momento para empezar tu colección.',
+            'public_message' => 'Ven a explorar el zoológico estas vacaciones: cada compra de boletos en taquilla da más puntos si muestras tu código QR, y las cartas comunes y raras también dan más. Es un buen momento para empezar tu colección.',
             'icon' => 'sun',
             'color' => 'dorado',
             'rules' => [
